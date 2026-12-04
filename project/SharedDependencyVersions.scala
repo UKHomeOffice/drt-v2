@@ -1,6 +1,6 @@
 object SharedDependencyVersions {
   object drt {
-    val lib = "v1507"
+    val lib = "v1510"
     val cirium = "v436"
     val birminghamSchema = "50"
     val bluebus = "v149"

@@ -10,6 +10,7 @@ import uk.gov.homeoffice.drt.arrivals._
 import uk.gov.homeoffice.drt.models._
 import uk.gov.homeoffice.drt.ports.Terminals.T1
 import uk.gov.homeoffice.drt.ports._
+import uk.gov.homeoffice.drt.services.AirportInfoService
 import uk.gov.homeoffice.drt.services.exports._
 import uk.gov.homeoffice.drt.time.{ LocalDate, SDate }
 
@@ -262,7 +263,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0326,T1,JHD,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,100,100,100,Y,30,60,10,,,,,,,,,
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a list of arrivals with splits we should get back a CSV of arrival sorted by PCP time" >> {
@@ -312,7 +313,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0328,T1,JHD,/,Scheduled,2017-01-01 22:00,,,,,,,2017-01-01 22:00,n/a,,,,,,,,,,,,,,,
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a list of arrivals with splits we should get back a CSV of arrival data with unique entry for code Share Arrival flight" >> {
@@ -328,7 +329,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0326,T1,JHB,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,105,105,105,Y,32,62,11,,,,,,,,,
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a list of arrivals with splits and with live passenger numbers, we should use live passenger PCP numbers" >> {
@@ -342,7 +343,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0324,T1,JHB,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,100,98,98,Y,7,15,32,44,11,23,29,35,,,,
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "When asking for Actual API Split Data" >> {
@@ -366,6 +367,18 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
   private val actualApiHeadings =
     """API Actual - EEA Machine Readable to e-Gates,API Actual - EEA Machine Readable to EEA,API Actual - EEA Non-Machine Readable to EEA,API Actual - EEA Child to EEA,API Actual - GBR National to e-Gates,API Actual - GBR National to EEA,API Actual - GBR National Child to EEA,API Actual - B5J+ National to e-Gates,API Actual - B5J+ National to EEA,API Actual - B5J+ Child to EEA,API Actual - Visa National to Non-EEA,API Actual - Non-Visa National to Non-EEA,API Actual - Visa National to Fast Track,API Actual - Non-Visa National to Fast Track,Nationalities,Ages"""
 
+  private def withCountryColumn(csv: String): String =
+    csv.split("\n", -1).map { line =>
+      if (line.startsWith("IATA,Terminal,Origin,"))
+        line.replaceFirst("Origin,", "Origin,Country,")
+      else if (line.nonEmpty) {
+        val fields = line.split(",", -1)
+        val country = AirportInfoService.airportInfo(PortCode(fields(2))).map(_.country).getOrElse("Unknown")
+        fields.patch(3, List(country), 0).mkString(",")
+      } else
+        line
+    }.mkString("\n")
+
   "Given a list of Flights With Splits then I should get all the data for with API numbers when live numbers are missing" >> {
     val resultStream = withActualApiExport
       .csvStream(Source(List((flightsIncludingOneWithNoPaxNos, VoyageManifests.empty))))
@@ -379,7 +392,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0326,T1,JHD,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,100,100,100,,30,60,10,,,,,,,,,,30.0,30.0,30.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,0.0,0.0,"",""
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a Flight With Splits and a VoyageManifests with a matching arrival before the e-gates eligibility date change " +
@@ -410,7 +423,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0326,T1,JHB,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,105,105,105,Y,32,62,11,,,,,,,,,,30.0,30.0,30.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,0.0,0.0,"",""
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a source of flights containing empty days and days with flights, then I should still get a CSV result" >> {
@@ -429,7 +442,7 @@ class StreamingFlightsExportSpec extends CrunchTestLike {
           |SA0326,T1,JHB,/,Expected,2017-01-01 20:00,,2017-01-01 20:00,,,,,,105,105,105,Y,32,62,11,,,,,,,,,,30.0,30.0,30.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,0.0,0.0,"",""
           |""".stripMargin
 
-    result === expected
+    result === withCountryColumn(expected)
   }
 
   "Given a flight with API pax count, and no live feed, then the 'Invalid API' column should be blank" >> {
