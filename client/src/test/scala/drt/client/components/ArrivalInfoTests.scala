@@ -162,7 +162,8 @@ object ArrivalInfoTests extends TestSuite {
       }
 
       test("should omit feeds the port isn't configured for") {
-        val result = ArrivalInfo.rowsFor(Seq(Option(FeedSourceArrival(ApiFeedSource, api))), Seq(ApiFeedSource, LiveFeedSource))
+        val result =
+          ArrivalInfo.rowsFor(Seq(Option(FeedSourceArrival(ApiFeedSource, api))), Seq(ApiFeedSource, LiveFeedSource))
 
         assert(result == Seq((ApiFeedSource, Option(api)), (LiveFeedSource, None)))
       }
@@ -177,10 +178,12 @@ object ArrivalInfoTests extends TestSuite {
 
       test("should show a single dash when there is neither gate nor stand, and dash the missing half otherwise") {
         val noGateOrStand = ArrivalGenerator.arrival(feedSource = LiveFeedSource)
-        val blankGateAndStand = ArrivalGenerator.arrival(gate = Option(" "), stand = Option(""), feedSource = LiveFeedSource)
+        val blankGateAndStand =
+          ArrivalGenerator.arrival(gate = Option(" "), stand = Option(""), feedSource = LiveFeedSource)
         val standOnly = ArrivalGenerator.arrival(stand = Option("1a"), feedSource = LiveFeedSource)
         val gateOnly = ArrivalGenerator.arrival(gate = Option("A1"), feedSource = LiveFeedSource)
-        val gateAndStand = ArrivalGenerator.arrival(gate = Option("A1"), stand = Option("1a"), feedSource = LiveFeedSource)
+        val gateAndStand =
+          ArrivalGenerator.arrival(gate = Option("A1"), stand = Option("1a"), feedSource = LiveFeedSource)
 
         assert(FeedSourceRow.gateStand(noGateOrStand) == "-")
         assert(FeedSourceRow.gateStand(blankGateAndStand) == "-")

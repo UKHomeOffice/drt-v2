@@ -1,7 +1,14 @@
 package drt.client.services
 
 import drt.client.components.MonthlyStaffingComponent.hasChanged
-import drt.client.components.{ MonthlyShifts, ShiftDate, ShiftDateTime, ShiftSummary, ShiftSummaryStaffing, StaffTableEntry }
+import drt.client.components.{
+  MonthlyShifts,
+  ShiftDate,
+  ShiftDateTime,
+  ShiftSummary,
+  ShiftSummaryStaffing,
+  StaffTableEntry
+}
 import japgolly.scalajs.react.Callback
 import utest._
 

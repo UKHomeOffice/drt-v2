@@ -411,13 +411,18 @@ object SPAMain {
     }
 
   private def guardStaffingLink(event: ReactMouseEventFromHtml): Callback = Callback {
-    if (StaffingChangesGuard.hasChanges && event.button == 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    if (
+      StaffingChangesGuard.hasChanges && event.button == 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+      !event.altKey
+    ) {
       event.target match {
         case element: dom.Element =>
           Option(element.closest("a[href]")).collect { case anchor: dom.html.Anchor => anchor }.foreach { anchor =>
             val isSameDocument = anchor.href.takeWhile(_ != '#') ==
               dom.window.location.href.takeWhile(_ != '#')
-            if (!isSameDocument && (anchor.target.isEmpty || anchor.target == "_self") && !anchor.hasAttribute("download")) {
+            if (
+              !isSameDocument && (anchor.target.isEmpty || anchor.target == "_self") && !anchor.hasAttribute("download")
+            ) {
               val navigate = Callback(dom.window.location.assign(anchor.href))
               event.preventDefault()
               StaffingChangesGuard.request(navigate).runNow()

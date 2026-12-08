@@ -285,7 +285,8 @@ object MonthlyShifts {
                                 shiftSummaries = shiftSummaries,
                                 handleSaveChanges =
                                   (shifts: Seq[ShiftSummaryStaffing], changedAssignments: Seq[StaffTableEntry]) => {
-                                    if (hasEdits(previousStaffNumbers, changedAssignments)) StaffingChangesGuard.markEdited()
+                                    if (hasEdits(previousStaffNumbers, changedAssignments))
+                                      StaffingChangesGuard.markEdited()
                                     val updatedTableEntries =
                                       updateTableEntries(state.changedAssignments, changedAssignments)
                                     val updatedShiftSummaries = updateShiftSummaries(shifts, updatedTableEntries, 15)

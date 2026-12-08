@@ -60,9 +60,9 @@ object ArrivalInfo {
 
   /** One row per configured feed, in display order, so feeds that sent nothing still appear (as dashes). */
   def rowsFor(
-               sources: Seq[Option[FeedSourceArrival]],
-               configuredFeedSources: Seq[FeedSource]
-             ): Seq[(FeedSource, Option[Arrival])] = {
+      sources: Seq[Option[FeedSourceArrival]],
+      configuredFeedSources: Seq[FeedSource]
+  ): Seq[(FeedSource, Option[Arrival])] = {
     val arrivalsBySource = sources.flatten.map(fsa => (fsa.feedSource, fsa.arrival)).toMap
     FeedSourceArrival.orderedSourcesFor(configuredFeedSources).map(source => (source, arrivalsBySource.get(source)))
   }
@@ -159,11 +159,11 @@ object FeedSourceRow {
   val noData: String = "-"
 
   case class Props(
-                    feedSource: FeedSource,
-                    maybeArrival: Option[Arrival],
-                    airportConfig: AirportConfig,
-                    paxFeedSourceOrder: List[FeedSource]
-                  ) extends UseValueEq
+      feedSource: FeedSource,
+      maybeArrival: Option[Arrival],
+      airportConfig: AirportConfig,
+      paxFeedSourceOrder: List[FeedSource]
+  ) extends UseValueEq
 
   private def nonBlank(maybeValue: Option[String]): Option[String] = maybeValue.filter(_.trim.nonEmpty)
 
@@ -178,7 +178,11 @@ object FeedSourceRow {
   private def timeOrDash(maybeMillis: Option[Long]): TagMod =
     maybeMillis.fold[TagMod](noData)(millis => maybeLocalTimeWithPopup(Option(millis)))
 
-  private def dataCells(feedSource: FeedSource, arrival: Arrival, paxFeedSourceOrder: List[FeedSource]): List[TagMod] = {
+  private def dataCells(
+      feedSource: FeedSource,
+      arrival: Arrival,
+      paxFeedSourceOrder: List[FeedSource]
+  ): List[TagMod] = {
     val isMobile = dom.window.innerWidth < 800
     // API data doesn't supply terminal or status, so those come from other feeds and shouldn't be shown against API
     val isApi = feedSource == ApiFeedSource
