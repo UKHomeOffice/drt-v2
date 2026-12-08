@@ -197,8 +197,8 @@ Cypress.Commands.add('checkStaffNumbersOnMovementsTabAre', (numStaff) => {
 Cypress.Commands.add('removeXMovements', (numToRemove) => {
   cy.contains("Staff Movements").click({force: true}).then(() => {
     for (let i = 1; i <= numToRemove; i++) {
-      cy.get('.fa-remove').first().click({force: true}).end();
-      cy.get('.fa-remove').should('have.length', numToRemove - i).end();
+      cy.get('.fa-remove').first().click({force: true});
+      cy.get('.fa-remove').should('have.length', numToRemove - i);
     }
   });
 });

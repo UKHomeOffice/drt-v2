@@ -141,7 +141,7 @@ steps:
 
   - name: ECR login
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/dind-awscli:19.03.12-dind-1.18.55
+    image: quay.io/ukhomeofficedigital/dind-awscli:20.10.9-dind-1.18.55
     environment:
       AWS_ACCESS_KEY_ID:
         from_secret: aws_access_key_id
@@ -231,7 +231,7 @@ steps:
 
   - name: pull-image-for-scan
     pull: Always
-    image: quay.io/ukhomeofficedigital/dind-awscli:19.03.12-dind-1.18.55
+    image: quay.io/ukhomeofficedigital/dind-awscli:20.10.9-dind-1.18.55
     resources:
       limits:
         cpu: 100

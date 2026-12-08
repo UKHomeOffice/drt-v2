@@ -20,6 +20,9 @@ describe('Global error handler', () => {
   }
 
   const triggerError = (): void => {
+    cy.window().should((win) => {
+      expect(win.onerror, 'global error handler registered').to.be.a('function');
+    });
     cy.window().then((win) => {
       win.dispatchEvent(new Event("error"))
     });
@@ -41,6 +44,8 @@ describe('Global error handler', () => {
       const postFields = parsePostData(xhr.request.body);
       expect(postFields.logger).to.equal("error");
       expect(postFields.level).to.equal("ERROR");
+    });
+    cy.wrap(null).should(() => {
       expect(pageLoadCount).to.be.above(1);
     });
   });
