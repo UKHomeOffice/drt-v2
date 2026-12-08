@@ -65,7 +65,7 @@ object BackendDependencies {
     "org.apache.commons" % "commons-csv"          % "1.14.1",
     "org.apache.poi"     % "poi"                  % poiVersion,
     "org.apache.poi"     % "poi-ooxml"            % poiVersion,
-    "org.postgresql"     % "postgresql"           % "42.7.14",
+    "org.postgresql"     % "postgresql"           % "42.7.15",
     "org.renjin"         % "renjin-script-engine" % "0.9.2725"
   )
 
