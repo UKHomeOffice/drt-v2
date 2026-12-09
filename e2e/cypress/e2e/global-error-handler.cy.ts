@@ -28,41 +28,55 @@ describe('Global error handler', () => {
     });
   }
 
-  it("should log an error event to the server and popup a confirmation dialog to reload the page", () => {
+  const confirmMessage = "Sorry, we have encountered an error. The error has been logged. Would you like to reload the page?";
+
+  it("should log an error event to the server and popup a confirmation dialog", () => {
     preventExceptionFromFailingTest();
-    let pageLoadCount = 1;
+    const confirm = cy.stub().returns(false);
     cy
       .asABorderForceOfficer()
       .visit('/')
       .intercept('POST', '/logging', {}).as('postLog');
-    cy.on('window:confirm', () => true);
-    cy.on("window:before:load", () => {
-      pageLoadCount++;
-    });
+    cy.on('window:confirm', confirm);
     triggerError();
     cy.wait('@postLog').then(xhr => {
       const postFields = parsePostData(xhr.request.body);
       expect(postFields.logger).to.equal("error");
       expect(postFields.level).to.equal("ERROR");
     });
-    cy.wrap(null).should(() => {
-      expect(pageLoadCount).to.be.above(1);
+    cy.wrap(confirm).should('have.been.calledOnceWith', confirmMessage);
+  });
+
+  const visitAndSettle = (): void => {
+    cy.asABorderForceOfficer().visit('/');
+    // the app can perform a further page load shortly after the initial visit completes
+    cy.wait(2000);
+  }
+
+  const markWindow = (): void => {
+    cy.window().then((win) => {
+      win['pageLoadMarker'] = true;
+    });
+  }
+
+  it("should reload the page if the user selects to", () => {
+    preventExceptionFromFailingTest();
+    visitAndSettle();
+    markWindow();
+    cy.on('window:confirm', () => true);
+    triggerError();
+    cy.window().should((win) => {
+      expect(win['pageLoadMarker'], 'page has been reloaded').to.equal(undefined);
     });
   });
 
   it("should not reload the page if the user selects not to", () => {
     preventExceptionFromFailingTest();
-    let pageLoadCount = 1;
-    cy
-      .asABorderForceOfficer()
-      .visit('/');
-
+    visitAndSettle();
+    markWindow();
     cy.on('window:confirm', () => false);
-    cy.on("window:before:load", () => {
-      pageLoadCount++;
-    });
-
     triggerError();
-    expect(pageLoadCount).to.equal(1);
+    cy.wait(1000);
+    cy.window().its('pageLoadMarker').should('equal', true);
   });
 });
