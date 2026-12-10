@@ -105,7 +105,8 @@ class FeedsControllerSpec extends PlaySpec {
 
     "include the API passenger numbers from flight state in the arrival sources" in {
       val flightsRouter = drtSystemInterface.actorService.flightsRouterActor
-      val terminal = drtSystemInterface.airportConfig.terminalsForDate(SDate(flightStateArrival.Scheduled).toLocalDate).head
+      val terminal =
+        drtSystemInterface.airportConfig.terminalsForDate(SDate(flightStateArrival.Scheduled).toLocalDate).head
       val arrival = flightStateArrival.copy(Terminal = terminal)
 
       Await.ready(flightsRouter.ask(ArrivalsDiff(Seq(arrival), Seq())), 5.seconds)
@@ -131,7 +132,8 @@ class FeedsControllerSpec extends PlaySpec {
 
       // Test port has no port forecast feed: ACL, Cirium, API, Port live. Only API has data for this flight
       sources.map(_.map(_.feedSource)) mustBe Seq(None, None, Some(ApiFeedSource), None)
-      sources.flatten.map(_.arrival.PassengerSources) mustBe Seq(Map(ApiFeedSource -> Passengers(Option(88), Option(0))))
+      sources.flatten.map(_.arrival.PassengerSources) mustBe
+        Seq(Map(ApiFeedSource -> Passengers(Option(88), Option(0))))
     }
   }
 }

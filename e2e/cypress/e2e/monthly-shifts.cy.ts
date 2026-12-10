@@ -98,7 +98,6 @@ describe('Monthly Shifts Staffing', () => {
   describe('When creating new shifts by clicking "Create shift pattern"', () => {
     const cellToTest = ".htCore tbody :nth-child(1) :nth-child(2)";
     it("should display the assigned staff name in the table cell after creating a shift", () => {
-      Cypress.env('enableShiftPlanningChange', true);
       cy
         .asABorderForcePlanningOfficer()
         .request('/')

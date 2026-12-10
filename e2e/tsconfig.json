@@ -1,9 +1,10 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "lib": ["es5", "dom"],
+    "target": "es2017",
+    "lib": ["es2017", "dom"],
     "types": ["cypress", "node"],
     "esModuleInterop": true,
+    "strict": false,
     "noEmit": true,
     "noEmitOnError": true
   },

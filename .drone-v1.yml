@@ -12,7 +12,7 @@ steps:
 
   - name: Client-side unit tests
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - npm --prefix client ci
@@ -28,7 +28,7 @@ steps:
 
   - name: Server-side unit tests
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - sbt -mem 4096 --error test
@@ -43,7 +43,7 @@ steps:
 
   - name: Code coverage report
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - sbt -mem 4096 --error clean coverage test coverageReport
@@ -62,7 +62,7 @@ steps:
 
   - name: Build scalajs app
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - npm --prefix client ci
@@ -82,7 +82,7 @@ steps:
 
   - name: Build scala app
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - sbt --error compile playCompileEverything
@@ -101,7 +101,7 @@ steps:
 
   - name: Build docker image
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+    image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
     commands:
       - /root/entrypoint.sh
       - sbt --error "Docker / stage"
@@ -141,7 +141,7 @@ steps:
 
   - name: ECR login
     pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/dind-awscli:19.03.12-dind-1.18.55
+    image: quay.io/ukhomeofficedigital/dind-awscli:20.10.9-dind-1.18.55
     environment:
       AWS_ACCESS_KEY_ID:
         from_secret: aws_access_key_id
@@ -212,7 +212,7 @@ steps:
   # Kubernetes container logs. Restore the step and Slack dependency once resolved.
   # - name: Scapegoat
   #   pull: if-not-exists
-  #   image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v1.4.0-debian12-jdk17-node20.19
+  #   image: quay.io/ukhomeofficedigital/scala-sbt-nodejs:v2.0.0-debian12-jdk17-node22.23.5
   #   commands:
   #     - /root/entrypoint.sh
   #     - sbt --error scapegoat > scapegoat.log 2>&1 || true
@@ -231,7 +231,7 @@ steps:
 
   - name: pull-image-for-scan
     pull: Always
-    image: quay.io/ukhomeofficedigital/dind-awscli:19.03.12-dind-1.18.55
+    image: quay.io/ukhomeofficedigital/dind-awscli:20.10.9-dind-1.18.55
     resources:
       limits:
         cpu: 100

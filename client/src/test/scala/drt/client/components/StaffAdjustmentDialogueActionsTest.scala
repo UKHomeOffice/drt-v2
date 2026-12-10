@@ -52,4 +52,3 @@ object StaffAdjustmentDialogueActionsTest extends TestSuite {
     }
   }
 }
-

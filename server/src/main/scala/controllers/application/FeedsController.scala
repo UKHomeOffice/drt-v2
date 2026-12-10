@@ -139,11 +139,11 @@ class FeedsController @Inject() (cc: ControllerComponents, ctrl: DrtSystemInterf
   }
 
   private def getFeedArrivalSource(
-                                    pit: Long,
-                                    ua: UniqueArrival,
-                                    id: String,
-                                    source: FeedSource
-                                  ): Future[Option[FeedSourceArrival]] = {
+      pit: Long,
+      ua: UniqueArrival,
+      id: String,
+      source: FeedSource
+  ): Future[Option[FeedSourceArrival]] = {
     val scheduled = SDate(ua.scheduled)
     val actor = actorSystem.actorOf(
       TerminalDayFeedArrivalActor.props(
@@ -189,7 +189,8 @@ object FeedsController {
     LiveFeedSource -> PortLiveArrivalsActor.persistenceId
   )
 
-  /** API pax are derived from live API manifests and held on the flight-state arrival. Only the fields that API data
+  /**
+   * API pax are derived from live API manifests and held on the flight-state arrival. Only the fields that API data
    * can vouch for are kept, so the row doesn't misattribute operational data (gate, status, times) from other feeds.
    */
   private[application] def apiFeedSourceArrival(flightStateArrival: Arrival): Option[FeedSourceArrival] =
