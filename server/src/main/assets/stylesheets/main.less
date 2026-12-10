@@ -458,10 +458,44 @@ a:hover {
   margin-top: 7px;
 }
 
-.staff-deployment-adjustment-container .popover-trigger {
-  display: inline-block;
-  padding: 4px;
-  font-size: 12px;
+#desksAndQueues .govuk-button.staff-adjustment-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  min-width: 30px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+  line-height: 1;
+  text-align: center;
+  vertical-align: middle;
+}
+
+#desksAndQueues .govuk-button.staff-adjustment-button:focus {
+  border: 2px solid #000000;
+}
+
+#desksAndQueues table.user-desk-recs > tbody > tr > td.staff-adjustments {
+  padding-top: 1px;
+  // Include the HODS button's 2px bottom shadow in the clearance.
+  padding-bottom: 3px;
+}
+
+#desksAndQueues td.staff-adjustments > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#desksAndQueues td.staff-adjustments span.deployed {
+  width: auto;
+  min-width: 20px;
+  padding: 0;
+  margin: 0 10px;
 }
 
 .nav .popover-trigger {

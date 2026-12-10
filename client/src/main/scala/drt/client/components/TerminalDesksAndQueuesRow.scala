@@ -10,15 +10,14 @@ import drt.client.components.TerminalDesksAndQueues.{
   DeskType,
   Recommended
 }
+import drt.client.components.govuk.{ Button, ButtonProps }
 import drt.client.logger.{ Logger, LoggerFactory }
 import drt.client.services.JSDateConversions._
 import drt.client.services.{ SPACircuit, ViewMode }
 import drt.shared.CrunchApi.{ MillisSinceEpoch, StaffMinute }
 import japgolly.scalajs.react.component.Scala.Component
-import japgolly.scalajs.react.vdom.TagOf
 import japgolly.scalajs.react.vdom.html_<^._
-import japgolly.scalajs.react.{ Callback, CtorType, ScalaComponent }
-import org.scalajs.dom.html
+import japgolly.scalajs.react.{ Callback, CtorType, ReactEvent, ScalaComponent }
 import org.scalajs.dom.html.TableCell
 import uk.gov.homeoffice.drt.auth.LoggedInUser
 import uk.gov.homeoffice.drt.auth.Roles.StaffMovementsEdit
@@ -28,6 +27,8 @@ import uk.gov.homeoffice.drt.ports.Queues.Queue
 import uk.gov.homeoffice.drt.ports.Terminals.Terminal
 import uk.gov.homeoffice.drt.ports.config.slas.SlaConfigs
 import uk.gov.homeoffice.drt.time.MilliDate
+
+import scala.scalajs.js
 
 object TerminalDesksAndQueuesRow {
 
@@ -155,8 +156,8 @@ object TerminalDesksAndQueuesRow {
         def allowAdjustments: Boolean = props.loggedInUser.hasRole(StaffMovementsEdit) &&
           SDate(props.viewMode.localDate).millisSinceEpoch >= SDate.midnightThisMorning().millisSinceEpoch
 
-        val minus: TagMod = adjustmentLink(props, "-")
-        val plus: TagMod = adjustmentLink(props, "+")
+        val minus: VdomElement = adjustmentLink(props, "-")
+        val plus: VdomElement = adjustmentLink(props, "+")
 
         val pcpTds: Seq[VdomTagOf[TableCell]] = List(
           <.td(^.className := s"total-deployed", fixedPoints),
@@ -187,13 +188,25 @@ object TerminalDesksAndQueuesRow {
     case _               => ""
   }
 
-  def adjustmentLink(props: Props, action: String): TagOf[html.Div] = {
+  def adjustmentLink(props: Props, action: String): VdomElement = {
     val popupState = adjustmentState(props, action)
-    val initialiseDialogue = Callback(SPACircuit.dispatch(UpdateStaffAdjustmentDialogueState(Option(popupState))))
-    <.div(
-      ^.className := "staff-deployment-adjustment-container",
-      <.div(^.className := "popover-trigger", action, ^.onClick --> initialiseDialogue)
-    )
+    val verb = if (action == "+") "Increase" else "Decrease"
+    Button(ButtonProps(
+      children = action,
+      variant = "secondary",
+      size = "default",
+      className = "staff-adjustment-button",
+      ariaLabel = s"$verb available staff for ${timeLabel(props.minuteMillis)}",
+      onClick = ((_: ReactEvent) =>
+        SPACircuit.dispatch(UpdateStaffAdjustmentDialogueState(Option(popupState)))): js.Function1[ReactEvent, Unit]
+    ))
+  }
+
+  def timeLabel(millis: MillisSinceEpoch): String = {
+    val date = SDate(millis)
+    val hour12 = if (date.getHours % 12 == 0) 12 else date.getHours % 12
+    val suffix = if (date.getHours < 12) "am" else "pm"
+    f"$hour12:${date.getMinutes}%02d$suffix"
   }
 
   def adjustmentState(props: Props, action: String): StaffAdjustmentDialogueState =

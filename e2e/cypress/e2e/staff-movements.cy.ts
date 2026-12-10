@@ -128,7 +128,7 @@ describe('Staff movements', () => {
         .navigateToMenuItem('T1')
         .chooseDesksAndQueuesTab()
         .choose24Hours()
-        .get('.staff-deployment-adjustment-container').should('exist')
+        .get('.staff-adjustment-button').should('exist')
     });
 
     it("BorderForceReadOnly should not be able to adjust the staff movement", () => {
@@ -138,7 +138,7 @@ describe('Staff movements', () => {
         .navigateToMenuItem('T1')
         .chooseDesksAndQueuesTab()
         .choose24Hours()
-        .get('.staff-deployment-adjustment-container').should('not.exist')
+        .get('.staff-adjustment-button').should('not.exist')
     });
   });
 });
