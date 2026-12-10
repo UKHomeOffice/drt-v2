@@ -54,6 +54,18 @@ class ArrivalsGraphStageSpec extends CrunchTestLike {
   def withPcpTime(arrival: Arrival): Arrival =
     arrival.copy(PcpTime = Option(pcpCalc(arrival).millisSinceEpoch))
 
+  private def expectIncludedAndExcludedArrivals(
+      included: Set[UniqueArrival],
+      excluded: UniqueArrival
+  )(implicit crunch: CrunchGraphInputsAndProbes): Unit = {
+    crunch.portStateTestProbe.fishForMessage(probeTimeout, s"Expected arrivals $included") {
+      case PortState(flights, _, _) if included.forall(flights.contains) =>
+        assert(!flights.contains(excluded), s"Unexpected domestic arrival $excluded")
+        true
+      case _ => false
+    }
+  }
+
   "An Arrivals Graph Stage configured to use predicted times" should {
     implicit val crunch: CrunchGraphInputsAndProbes = runCrunchGraph(TestConfig(
       airportConfig = airportConfig,
@@ -131,8 +143,7 @@ class ArrivalsGraphStageSpec extends CrunchTestLike {
           ArrivalGenerator.forecast(iata = "BA0003", origin = PortCode("BHX"), schDt = scheduled, totalPax = Option(10))
 
         offerAndWait(crunch.aclArrivalsInput, ArrivalsFeedSuccess(List(arrivalInt, arrivalDom)))
-        expectUniqueArrival(arrivalInt.unique)
-        expectNoUniqueArrival(arrivalDom.unique)
+        expectIncludedAndExcludedArrivals(Set(arrivalInt.unique), arrivalDom.unique)
 
         success
       }
@@ -151,9 +162,7 @@ class ArrivalsGraphStageSpec extends CrunchTestLike {
         val aclFlight = List(arrivalInt, arrivalDom, arrivalCta)
 
         offerAndWait(crunch.aclArrivalsInput, ArrivalsFeedSuccess(aclFlight))
-        expectUniqueArrival(arrivalInt.unique)
-        expectUniqueArrival(arrivalCta.unique)
-        expectNoUniqueArrival(arrivalDom.unique)
+        expectIncludedAndExcludedArrivals(Set(arrivalInt.unique, arrivalCta.unique), arrivalDom.unique)
 
         success
       }
