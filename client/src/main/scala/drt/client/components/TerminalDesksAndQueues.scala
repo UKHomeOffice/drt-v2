@@ -107,8 +107,23 @@ object TerminalDesksAndQueues {
       showWaitColumn: Boolean
   ) extends UseValueEq
 
+  object State {
+    def fromProps(p: Props): State =
+      State(
+        showActuals = p.airportConfig.hasActualDeskStats && p.showActuals,
+        deskType = p.terminalPageTab.deskType,
+        displayType = p.terminalPageTab.displayAs,
+        timeInterval = p.userPreferences.desksAndQueuesIntervalMinutes match {
+          case 60 => Hourly
+          case _  => Quarterly
+        },
+        showWaitColumn = !p.featureFlags.displayWaitTimesToggle
+      )
+  }
+
   class Backend {
-    def render(props: Props, state: State): VdomTagOf[Div] = {
+    def render(props: Props): VdomTagOf[Div] = {
+      val state = State.fromProps(props)
       val slotMinutes = 15
 
       def deskUnitLabel(queue: Queue): String = {
@@ -438,19 +453,7 @@ object TerminalDesksAndQueues {
     )
   }
 
-  val component: Component[Props, State, Backend, CtorType.Props] = ScalaComponent.builder[Props]("Loader")
-    .initialStateFromProps { p =>
-      State(
-        showActuals = p.airportConfig.hasActualDeskStats && p.showActuals,
-        deskType = p.terminalPageTab.deskType,
-        displayType = p.terminalPageTab.displayAs,
-        timeInterval = p.userPreferences.desksAndQueuesIntervalMinutes match {
-          case 60 => Hourly
-          case _  => Quarterly
-        },
-        showWaitColumn = !p.featureFlags.displayWaitTimesToggle
-      )
-    }
+  val component: Component[Props, Unit, Backend, CtorType.Props] = ScalaComponent.builder[Props]("Loader")
     .renderBackend[Backend]
     .build
 

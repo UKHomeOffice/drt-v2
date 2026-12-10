@@ -89,7 +89,12 @@ describe('Add and remove Shifts Staffing', () => {
 
   describe('When creating new shifts by clicking "Add shift"', () => {
     const cellToTest = ".htCore tbody :nth-child(1) :nth-child(2)";
-    it("should display the assigned staff number in the table cell after adding a shift and remove staff number after removing shift", () => {
+    it("should preserve the second shift during a staff refresh and display its assigned staff", () => {
+      let releaseStaffAssignments: () => void;
+      const staffAssignmentsReady = new Cypress.Promise<void>((resolve) => {
+        releaseStaffAssignments = resolve;
+      });
+
       cy
       .asABorderForcePlanningOfficer()
       .request('/')
@@ -110,17 +115,32 @@ describe('Add and remove Shifts Staffing', () => {
             .get('[data-cy="shift-confirm-button"]').click()
             .getShifts()
             .get(cellToTest, {timeout: 20000}).should('exist').contains("5")
+            .intercept('GET', '**/shifts/T1/monthly').as('shiftRefresh')
+            .intercept('GET', '**/staff-assignments', (request) => {
+              request.continue(() => staffAssignmentsReady);
+            }).as('staffAssignmentsRefresh')
             .clickAddShiftButton()
+            .wait('@shiftRefresh')
             .get('[data-cy="shift-name-input"]').type('Shift 2')
+            .get('[data-cy="shift-name-input"]').should('have.value', 'Shift 2')
+            .then(() => releaseStaffAssignments())
+            .wait('@staffAssignmentsRefresh')
+            .get('[data-cy="shift-name-input"]').should('have.value', 'Shift 2')
             .get('[data-cy="start-time-select"]').click()
             .get('[data-cy="select-start-time-option-16-00"]').click()
             .get('[data-cy="end-time-select"]').click()
             .get('[data-cy="select-end-time-option-20-00"]').click()
             .get('[data-cy="staff-number-input"]').type('6')
+            .get('body').should(($body) => {
+              expect($body.find('[data-cy="shift-name-input"]').val(), 'second shift name').to.equal('Shift 2')
+              expect($body.find('[data-cy="start-time-select"]').text(), 'second shift start time').to.contain('16:00')
+              expect($body.find('[data-cy="end-time-select"]').text(), 'second shift end time').to.contain('20:00')
+              expect(Number($body.find('[data-cy="staff-number-input"]').val()), 'second shift staff number').to.equal(6)
+            })
             .get('[data-cy="shift-continue-button"]').click()
+            .get('body').should('not.contain.text', 'Please fix the errors before continuing')
             .get('[data-cy="shift-confirm-button"]').click()
-            .wait(1000)
-            .get(cellToTest, {timeout: 20000}).should('exist').contains("6")
+            .get(cellToTest, {timeout: 20000}).should('contain.text', '6')
             .resetShifts(csrf);
         });
       });
