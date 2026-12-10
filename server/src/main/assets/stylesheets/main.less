@@ -1239,6 +1239,7 @@ rect.bordered {
 .view-controls-selector .govuk-radios.govuk-radios--small .tippy-info-icon {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
 }
 
 .view-controls-selector .govuk-radios.govuk-radios--small .govuk-radios__label:before {
@@ -1581,6 +1582,17 @@ p {
 
 .time-machine-switch-label {
   font-size: 1.25em;
+}
+
+.arrival-datetime-pax-search label[for="time-machine"] ~ button.MuiIconButton-root {
+    width: 1.4586em;
+    height: 1.4586em;
+    margin-left: 5px;
+}
+
+.arrival-datetime-pax-search label[for="time-machine"] ~ button.MuiIconButton-root > svg {
+  width: 1.4586em;
+  height: 1.4586em;
 }
 
 .controls-radio-wrapper label, th div {
@@ -2018,6 +2030,15 @@ th h2 {
 
 .nav-tabs .tooltip-trigger {
   color: #404252;
+}
+
+.nav-tabs #staffMovementsTab {
+  align-items: center;
+}
+
+.nav-tabs #staffMovementsTab .tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
 }
 
 .data-quality__more-info svg, .tippy-info-icon svg {

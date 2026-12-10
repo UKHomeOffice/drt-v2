@@ -182,7 +182,7 @@ object Tippy extends ScalaCssReactImplicits {
       gaEventLabel,
       content,
       interactive = true,
-      trigger = <.span(^.className := "tippy-info-icon", ^.fontSize := "20px", MuiIcons(Info)(fontSize = "small")),
+      trigger = <.span(^.className := "tippy-info-icon", ^.fontSize := "24px", MuiIcons(Info)(fontSize = "large")),
       theme = theme,
       triggerCallback = triggerCallback
     )
@@ -208,7 +208,7 @@ object Tippy extends ScalaCssReactImplicits {
       gaEventLabel,
       <.div(content),
       interactive = true,
-      trigger = <.span(^.className := "tippy-info-icon", ^.fontSize := "20px", MuiIcons(Info)(fontSize = "small")),
+      trigger = <.span(^.className := "tippy-info-icon", ^.fontSize := "24px", MuiIcons(Info)(fontSize = "large")),
       triggerEvent = TriggerEvents.focusAndHover
     )
 
