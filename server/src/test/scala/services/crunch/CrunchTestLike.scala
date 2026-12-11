@@ -308,12 +308,6 @@ class CrunchTestLike
         ps.flights.contains(uniqueArrival)
     }
 
-  def expectNoUniqueArrival(uniqueArrival: UniqueArrival)(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(1.seconds) {
-      case ps: PortState =>
-        !ps.flights.contains(uniqueArrival)
-    }
-
   def expectFeedSources(sourcesToExpect: Set[FeedSource])(implicit crunch: CrunchGraphInputsAndProbes): Unit =
     crunch.portStateTestProbe.fishForMessage(1.seconds, s"Expected $sourcesToExpect") {
       case ps: PortState =>
