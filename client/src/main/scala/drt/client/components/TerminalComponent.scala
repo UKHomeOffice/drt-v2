@@ -83,8 +83,21 @@ object TerminalComponent {
   }
 
   class Backend {
-    def render(props: Props): VdomElement = {
+    // Connecting creates a React component type; keep it stable so model updates do not reset forms.
+    private val contentRCP = SPACircuit.connect(m =>
+      (
+        m.minuteTicker,
+        m.portStatePot,
+        m.airportInfos,
+        m.slaConfigs,
+        m.flightManifestSummaries,
+        m.arrivalSources,
+        m.simulationResult,
+        m.flightHighlight
+      )
+    )
 
+    def render(props: Props): VdomElement = {
       val modelRCP = SPACircuit.connect(model =>
         TerminalModel(
           userPreferencesPot = model.userPreferences,
@@ -145,20 +158,7 @@ object TerminalComponent {
                 ),
                 <.div(
                   ^.className := "tab-content", {
-                    val rcp = SPACircuit.connect(m =>
-                      (
-                        m.minuteTicker,
-                        m.portStatePot,
-                        m.airportInfos,
-                        m.slaConfigs,
-                        m.flightManifestSummaries,
-                        m.arrivalSources,
-                        m.simulationResult,
-                        m.flightHighlight
-                      )
-                    )
-
-                    rcp { mp =>
+                    contentRCP { mp =>
                       val (mt, ps, ai, slas, manSums, arrSources, simRes, fhl) = mp()
                       val terminal = props.terminalPageTab.terminal
                       val queuesPot = terminalModel.airportConfigPot.map { ac =>
