@@ -11,7 +11,7 @@
     "build": "esbuild ./target/scala-2.13/client-opt/main.js --bundle --outdir=../server/src/main/assets/ --minify"
   },
   "dependencies": {
-    "@drt/drt-react": "github:UKHomeOffice/drt-react#v2.14.0",
+    "@drt/drt-react": "github:UKHomeOffice/drt-react#v2.16.0",
     "@handsontable/react": "3.1.2",
     "@mui/icons-material": "5.16.5",
     "@mui/lab": "5.0.0-alpha.173",
@@ -28,7 +28,7 @@
     "handsontable": "^16.2.0",
     "jsdom": "^27.4.0",
     "log4javascript": "1.4.15",
-    "moment": ">=2.29.4",
+    "moment": ">=2.31.0",
     "moment-timezone": "^0.5.48",
     "react": "18.2.0",
     "react-chartjs-2": "^5.3.1",
@@ -43,6 +43,6 @@
   "devDependencies": {
     "@scala-js/vite-plugin-scalajs": "^1.1.0",
     "esbuild": "0.25.0",
-    "vite": "^6.4.1"
+    "vite": "^6.4.6"
   }
 }
