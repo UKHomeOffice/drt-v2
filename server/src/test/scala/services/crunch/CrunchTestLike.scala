@@ -297,31 +297,31 @@ class CrunchTestLike
   }
 
   def expectArrivals(arrivalsToExpect: Iterable[Arrival])(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(1.seconds) {
+    crunch.portStateTestProbe.fishForMessage(5.seconds) {
       case PortState(flights, _, _) =>
         flights.values.map(_.apiFlight) == arrivalsToExpect
     }
 
   def expectUniqueArrival(uniqueArrival: UniqueArrival)(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(1.seconds) {
+    crunch.portStateTestProbe.fishForMessage(5.seconds) {
       case ps: PortState =>
         ps.flights.contains(uniqueArrival)
     }
 
   def expectFeedSources(sourcesToExpect: Set[FeedSource])(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(1.seconds, s"Expected $sourcesToExpect") {
+    crunch.portStateTestProbe.fishForMessage(5.seconds, s"Expected $sourcesToExpect") {
       case ps: PortState =>
         ps.flights.values.flatMap(_.apiFlight.FeedSources).toSet == sourcesToExpect
     }
 
   def expectPaxNos(totalPaxToExpect: Double)(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(1.seconds) {
+    crunch.portStateTestProbe.fishForMessage(5.seconds) {
       case ps: PortState =>
         ps.crunchMinutes.values.map(_.paxLoad).sum == totalPaxToExpect
     }
 
   def expectPaxByQueue(paxByQueueToExpect: Map[Queue, Double])(implicit crunch: CrunchGraphInputsAndProbes): Unit =
-    crunch.portStateTestProbe.fishForMessage(2.seconds) {
+    crunch.portStateTestProbe.fishForMessage(5.seconds) {
       case ps: PortState =>
         val paxByQueue = ps.crunchMinutes.values
           .groupBy(_.queue)

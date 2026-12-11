@@ -282,8 +282,9 @@ object TerminalStaffing {
       VdomAttr("role") := "button",
       VdomAttr("aria-label") := "Remove staff movement",
       ^.onClick --> remove,
-      ^.onKeyDown ==> ((e: ReactKeyboardEvent) =>
-        (e.preventDefaultCB >> remove).when_(e.key == "Enter" || e.key == " ")
+      ^.onKeyDown ==>
+        ((e: ReactKeyboardEvent) =>
+          (e.preventDefaultCB >> remove).when_(e.key == "Enter" || e.key == " ")
         )
     )
   }
