@@ -265,22 +265,28 @@ object TerminalStaffing {
         None
     }
 
-  private def removeLink(terminal: Terminal, movement: StaffMovement): VdomTagOf[Anchor] =
+  private def removeLink(terminal: Terminal, movement: StaffMovement): VdomTagOf[Anchor] = {
+    val remove: Callback = Callback {
+      GoogleEventTracker.sendEvent(
+        terminal.toString,
+        "Remove Staff Movement",
+        movement.copy(createdBy = None).toString
+      )
+      SPACircuit.dispatch(RemoveStaffMovements(movement.uUID))
+    }
+
     <.a(
       Icon.remove,
       ^.key := movement.uUID,
-      ^.onClick ==>
-        ((_: ReactEventFromInput) =>
-          Callback {
-            GoogleEventTracker.sendEvent(
-              terminal.toString,
-              "Remove Staff Movement",
-              movement.copy(createdBy = None).toString
-            )
-            SPACircuit.dispatch(RemoveStaffMovements(movement.uUID))
-          }
+      ^.tabIndex := 0,
+      VdomAttr("role") := "button",
+      VdomAttr("aria-label") := "Remove staff movement",
+      ^.onClick --> remove,
+      ^.onKeyDown ==> ((e: ReactKeyboardEvent) =>
+        (e.preventDefaultCB >> remove).when_(e.key == "Enter" || e.key == " ")
         )
     )
+  }
 
   def apply(props: Props): VdomElement = component(props)
 
