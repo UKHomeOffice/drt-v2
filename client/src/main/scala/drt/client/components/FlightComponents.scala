@@ -1,5 +1,7 @@
 package drt.client.components
 
+import drt.shared.ViaFlightSplits
+
 import diode.UseValueEq
 import drt.client.components.FlightComponents.PcpPaxDataQuality.TrustedPortData.text
 import drt.client.components.FlightComponents.SplitsDataQuality.{
@@ -90,9 +92,10 @@ object FlightComponents {
       flightWithSplits: ApiFlightWithSplits,
       directRedListFlight: DirectRedListFlight,
       noPcpPax: Boolean,
-      paxFeedSourceOrder: List[FeedSource]
+      paxFeedSourceOrder: List[FeedSource],
+      enableViaFlightSplits: Boolean = false
   ): TagMod = {
-    val isNotApiData = if (flightWithSplits.hasValidApi) "" else "notApiData"
+    val isNotApiData = if (ViaFlightSplits.hasValidApi(flightWithSplits, enableViaFlightSplits)) "" else "notApiData"
     val noPcpPaxClass =
       if (noPcpPax || directRedListFlight.outgoingDiversion) "arrivals__table__flight__no-pcp-pax" else ""
 
@@ -155,10 +158,13 @@ object FlightComponents {
     }
   }
 
-  def splitsDataQuality(flightWithSplits: ApiFlightWithSplits): Option[SplitsDataQuality] = {
+  def splitsDataQuality(
+      flightWithSplits: ApiFlightWithSplits,
+      enableViaFlightSplits: Boolean = false
+  ): Option[SplitsDataQuality] = {
     if (flightWithSplits.apiFlight.Origin.isDomesticOrCta)
       None
-    else flightWithSplits.bestSplits.map(_.source) match {
+    else ViaFlightSplits.bestSplits(flightWithSplits, enableViaFlightSplits).map(_.source) match {
       case Some(SplitSources.ApiSplitsWithHistoricalEGateAndFTPercentages) if flightWithSplits.hasLivePaxSource =>
         Option(TrustedCarrierData)
       case Some(SplitSources.ApiSplitsWithHistoricalEGateAndFTPercentages) if !flightWithSplits.hasLivePaxSource =>

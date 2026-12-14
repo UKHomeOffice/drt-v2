@@ -9,7 +9,7 @@ import drt.client.components.styles.ArrivalsPageStylesDefault
 import drt.client.modules.GoogleEventTracker
 import drt.client.services.JSDateConversions.SDate
 import drt.client.services._
-import drt.shared.MinuteAsAdjective
+import drt.shared.{ MinuteAsAdjective, ViaFlightSplits }
 import drt.shared.api.WalkTimes
 import drt.shared.redlist._
 import japgolly.scalajs.react.component.Scala.Component
@@ -26,7 +26,6 @@ import uk.gov.homeoffice.drt.models.{ FlightManifestSummary, PaxAgeRange }
 import uk.gov.homeoffice.drt.ports.Queues.Queue
 import uk.gov.homeoffice.drt.ports._
 import uk.gov.homeoffice.drt.redlist.RedListUpdates
-import uk.gov.homeoffice.drt.splits.ApiSplitsToSplitRatio
 import uk.gov.homeoffice.drt.time.MilliTimes.oneMinuteMillis
 import uk.gov.homeoffice.drt.time.SDateLike
 
@@ -56,7 +55,8 @@ object FlightTableRow {
       maybeManifestSummary: Option[FlightManifestSummary],
       paxFeedSourceOrder: List[FeedSource],
       showHighLighted: Boolean,
-      hidePaxDataSourceDescription: Boolean
+      hidePaxDataSourceDescription: Boolean,
+      enableViaFlightSplits: Boolean = false
   ) extends UseValueEq
 
   implicit val propsReuse: Reusability[Props] = Reusability {
@@ -68,7 +68,8 @@ object FlightTableRow {
       a.showNumberOfVisaNationals == b.showNumberOfVisaNationals &&
       a.showHighlightedRows == b.showHighlightedRows &&
       a.showRequireAllSelected == b.showRequireAllSelected &&
-      a.hidePaxDataSourceDescription == b.hidePaxDataSourceDescription
+      a.hidePaxDataSourceDescription == b.hidePaxDataSourceDescription &&
+      a.enableViaFlightSplits == b.enableViaFlightSplits
   }
 
   class Backend {
@@ -81,8 +82,9 @@ object FlightTableRow {
       val timeIndicatorClass =
         if (flight.PcpTime.getOrElse(0L) < SDate.now().millisSinceEpoch) "before-now" else "from-now"
 
-      val queuePax: Map[Queue, Int] = ApiSplitsToSplitRatio
-        .paxPerQueueUsingBestSplitsAsRatio(flightWithSplits, props.paxFeedSourceOrder).getOrElse(Map[Queue, Int]())
+      val queuePax: Map[Queue, Int] = ViaFlightSplits
+        .paxPerQueue(flightWithSplits, props.paxFeedSourceOrder, props.enableViaFlightSplits)
+        .getOrElse(Map[Queue, Int]())
 
       val highlighterIsActive = props.flaggedNationalities.nonEmpty || props.flaggedAgeGroups.nonEmpty ||
         props.showNumberOfVisaNationals
@@ -274,7 +276,8 @@ object FlightTableRow {
                   flightWithSplits,
                   props.directRedListFlight,
                   flight.Origin.isDomesticOrCta,
-                  props.paxFeedSourceOrder
+                  props.paxFeedSourceOrder,
+                  props.enableViaFlightSplits
                 )
               )
             } else {
@@ -284,7 +287,8 @@ object FlightTableRow {
                   flightWithSplits,
                   props.directRedListFlight,
                   flight.Origin.isDomesticOrCta,
-                  props.paxFeedSourceOrder
+                  props.paxFeedSourceOrder,
+                  props.enableViaFlightSplits
                 ),
                 DataQualityIndicator(dq, flight.Terminal, "pax-rag", icon = false)
               )
@@ -298,7 +302,7 @@ object FlightTableRow {
 
       val flightId = flight.uniqueId.toString
 
-      val splitsDataQuality = FlightComponents.splitsDataQuality(flightWithSplits)
+      val splitsDataQuality = FlightComponents.splitsDataQuality(flightWithSplits, props.enableViaFlightSplits)
 
       val splitsOrder = props.splitsQueueOrder.map { q =>
         val pax = if (!flight.Origin.isDomesticOrCta) queuePax.getOrElse(q, 0).toString else "-"

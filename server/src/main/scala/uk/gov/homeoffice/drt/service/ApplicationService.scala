@@ -96,6 +96,7 @@ case class ApplicationService(
     airportConfig: AirportConfig
 ) {
   val log: Logger = LoggerFactory.getLogger(getClass)
+  val enableViaFlightSplits: Boolean = config.get[Boolean]("feature-flags.enable-via-flight-splits")
   private val walkTimeProvider: (Terminal, String, String) => Option[Int] =
     WalkTimeProvider(params.gateWalkTimesFilePath, params.standWalkTimesFilePath)
 
@@ -148,7 +149,8 @@ case class ApplicationService(
       FlightFilter.forPortConfig(airportConfig),
       feedService.paxFeedSourceOrder,
       slaForDateAndQueue,
-      uniqueArrivals
+      uniqueArrivals,
+      enableViaFlightSplits
     )
 
   private val deploymentSlas: (LocalDate, Queue) => Future[Int] =
@@ -169,7 +171,8 @@ case class ApplicationService(
       FlightFilter.forPortConfig(airportConfig),
       feedService.paxFeedSourceOrder,
       deploymentSlas,
-      uniqueArrivals
+      uniqueArrivals,
+      enableViaFlightSplits
     )
 
   private def walkTimeProviderWithFallback(arrival: Arrival): MillisSinceEpoch = {
