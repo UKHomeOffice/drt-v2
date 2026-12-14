@@ -38,7 +38,8 @@ object TerminalDayFlightActor {
       terminalSplits: Option[Splits],
       requestHistoricSplitsActor: Option[ActorRef],
       requestHistoricPaxActor: Option[ActorRef],
-      maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]]
+      maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]],
+      enableViaFlightSplits: Boolean = false
   ): Props =
     Props(new TerminalDayFlightActor(
       year = date.year,
@@ -52,7 +53,8 @@ object TerminalDayFlightActor {
       terminalSplits = terminalSplits,
       maybeRequestHistoricSplitsActor = requestHistoricSplitsActor,
       maybeRequestHistoricPaxActor = requestHistoricPaxActor,
-      maybeUpdateLiveView = maybeUpdateLiveView
+      maybeUpdateLiveView = maybeUpdateLiveView,
+      enableViaFlightSplits = enableViaFlightSplits
     ))
 
   def propsPointInTime(
@@ -92,7 +94,8 @@ class TerminalDayFlightActor(
     terminalSplits: Option[Splits],
     maybeRequestHistoricSplitsActor: Option[ActorRef],
     maybeRequestHistoricPaxActor: Option[ActorRef],
-    maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]]
+    maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]],
+    enableViaFlightSplits: Boolean = false
 ) extends RecoveryActorLike {
   val loggerSuffix: String = maybePointInTime match {
     case None      => ""
@@ -198,7 +201,8 @@ class TerminalDayFlightActor(
   private def requestMissingHistoricSplits(): Unit =
     maybeRequestHistoricSplitsActor.foreach { requestActor =>
       val missingHistoricSplits = state.flights.values.collect {
-        case fws if !fws.apiFlight.Origin.isDomesticOrCta && !fws.splits.exists(_.source == Historical) => fws.unique
+        case fws if !fws.apiFlight.Origin.isDomesticOrCta && !fws.splits.exists(_.source == Historical) =>
+          (fws.unique, fws.apiFlight.PreviousPort)
       }
       if (missingHistoricSplits.nonEmpty)
         requestActor ! missingHistoricSplits
@@ -263,7 +267,18 @@ class TerminalDayFlightActor(
   private def updateAndPersistDiffAndAck(diff: SplitsForArrivals): Unit =
     if (diff.splits.nonEmpty) {
       val timestamp = now().millisSinceEpoch
-      val (updateRequests, postPersist) = applyDiffAndRequestMissingData(diff.applyTo)
+      val (updateRequests, postPersist) = applyDiffAndRequestMissingData { (existing, updatedAt, sourceOrder) =>
+        val (updatedState, minutes, updates, removals) = diff.applyTo(existing, updatedAt, sourceOrder)
+        val historicMinutes = updates.iterator
+          .filter(flight =>
+            ViaFlightSplits.enabledFor(flight, enableViaFlightSplits) &&
+              diff.splits.get(flight.unique).exists(_.exists(_.source == Historical)) &&
+              existing.flights.get(flight.unique).flatMap(ViaFlightSplits.bestSplits(_, enableViaFlightSplits)) !=
+                ViaFlightSplits.bestSplits(flight, enableViaFlightSplits)
+          )
+          .flatMap(_.apiFlight.pcpRange(sourceOrder))
+        (updatedState, minutes ++ historicMinutes, updates, removals)
+      }
       val message = splitsForArrivalsToMessage(diff, timestamp)
       persistAndMaybeSnapshotWithAck(message, List((sender(), updateRequests)), postPersist)
     } else sender() ! Set.empty

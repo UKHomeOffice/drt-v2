@@ -333,7 +333,8 @@ case class ApplicationService(
           portCode = airportConfig.portCode,
           flightsRouterActor = actorService.flightsRouterActor,
           splitsFromManifest = splitsCalculator.splitsForManifest,
-          maybeBestAvailableManifest = manifestLookupService.maybeBestAvailableManifest
+          maybeBestAvailableManifest = manifestLookupService.maybeBestAvailableManifest,
+          enableViaFlightSplits = enableViaFlightSplits
         )
 
         val (historicPaxQueueActor, historicPaxKillSwitch) = RunnableHistoricPax(
