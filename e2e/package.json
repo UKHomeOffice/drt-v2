@@ -17,7 +17,7 @@
     "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
-    "cypress": "^16.5.0",
+    "cypress": "^16.5.1",
     "eslint": "^10.16.0",
     "eslint-plugin-cypress": "^7.2.0",
     "ts-loader": "^9.6.2",
