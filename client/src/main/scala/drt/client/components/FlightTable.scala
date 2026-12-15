@@ -60,7 +60,8 @@ object FlightTable {
       userPreferences: UserPreferences,
       terminalPageTab: TerminalPageTabLoc,
       codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])],
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ) extends UseValueEq
 
   case class State(showHighlightedRows: Boolean)
@@ -234,7 +235,8 @@ object FlightTable {
               userPreferences = props.userPreferences,
               terminalPageTab = props.terminalPageTab,
               codeShares = props.codeShares,
-              enableViaFlightSplits = props.enableViaFlightSplits
+              enableViaFlightSplits = props.enableViaFlightSplits,
+              viaMinApiCoveragePercent = props.viaMinApiCoveragePercent
             )
           )
         ),

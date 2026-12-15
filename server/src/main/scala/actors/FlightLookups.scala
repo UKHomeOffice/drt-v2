@@ -29,6 +29,7 @@ trait FlightLookupsLike {
   val paxFeedSourceOrder: List[FeedSource]
   val terminalSplits: Terminal => Option[Splits]
   def enableViaFlightSplits: Boolean = false
+  def viaMinApiCoveragePercent: Option[Int] = None
 
   def updateFlights(
       removalMessageCutOff: Option[FiniteDuration],
@@ -48,7 +49,8 @@ trait FlightLookupsLike {
       requestHistoricSplitsActor,
       requestHistoricPaxActor,
       Option(updateLiveView),
-      enableViaFlightSplits
+      enableViaFlightSplits,
+      viaMinApiCoveragePercent
     )
     val actor = system.actorOf(props)
     requestAndTerminateActor.ask(RequestAndTerminate(actor, diff)).mapTo[Set[TerminalUpdateRequest]]
@@ -96,7 +98,8 @@ case class FlightLookups(
     paxFeedSourceOrder: List[FeedSource],
     terminalSplits: Terminal => Option[Splits],
     updateLiveView: (Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit],
-    override val enableViaFlightSplits: Boolean = false
+    override val enableViaFlightSplits: Boolean = false,
+    override val viaMinApiCoveragePercent: Option[Int] = None
 ) extends FlightLookupsLike {
   override val requestAndTerminateActor: ActorRef =
     system.actorOf(Props(new RequestAndTerminateActor()), "flights-lookup-kill-actor")

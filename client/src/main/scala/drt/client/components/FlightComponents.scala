@@ -93,9 +93,11 @@ object FlightComponents {
       directRedListFlight: DirectRedListFlight,
       noPcpPax: Boolean,
       paxFeedSourceOrder: List[FeedSource],
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ): TagMod = {
-    val isNotApiData = if (ViaFlightSplits.hasValidApi(flightWithSplits, enableViaFlightSplits)) "" else "notApiData"
+    val isNotApiData =
+      if (ViaFlightSplits.hasValidApi(flightWithSplits, enableViaFlightSplits, viaMinApiCoveragePercent)) "" else "notApiData"
     val noPcpPaxClass =
       if (noPcpPax || directRedListFlight.outgoingDiversion) "arrivals__table__flight__no-pcp-pax" else ""
 
@@ -160,11 +162,12 @@ object FlightComponents {
 
   def splitsDataQuality(
       flightWithSplits: ApiFlightWithSplits,
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ): Option[SplitsDataQuality] = {
     if (flightWithSplits.apiFlight.Origin.isDomesticOrCta)
       None
-    else ViaFlightSplits.bestSplits(flightWithSplits, enableViaFlightSplits).map(_.source) match {
+    else ViaFlightSplits.bestSplits(flightWithSplits, enableViaFlightSplits, viaMinApiCoveragePercent).map(_.source) match {
       case Some(SplitSources.ApiSplitsWithHistoricalEGateAndFTPercentages) if flightWithSplits.hasLivePaxSource =>
         Option(TrustedCarrierData)
       case Some(SplitSources.ApiSplitsWithHistoricalEGateAndFTPercentages) if !flightWithSplits.hasLivePaxSource =>

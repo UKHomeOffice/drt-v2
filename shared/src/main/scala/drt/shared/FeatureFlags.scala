@@ -8,7 +8,8 @@ case class FeatureFlags(
     displayRedListInfo: Boolean,
     enableShiftPlanningChange: Boolean,
     enableStaffingPageWarnings: Boolean,
-    enableViaFlightSplits: Boolean = false
+    enableViaFlightSplits: Boolean = false,
+    viaMinApiCoveragePercent: Option[Int] = None
 )
 
 object FeatureFlags {

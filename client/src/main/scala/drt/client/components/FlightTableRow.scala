@@ -56,7 +56,8 @@ object FlightTableRow {
       paxFeedSourceOrder: List[FeedSource],
       showHighLighted: Boolean,
       hidePaxDataSourceDescription: Boolean,
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ) extends UseValueEq
 
   implicit val propsReuse: Reusability[Props] = Reusability {
@@ -69,7 +70,8 @@ object FlightTableRow {
       a.showHighlightedRows == b.showHighlightedRows &&
       a.showRequireAllSelected == b.showRequireAllSelected &&
       a.hidePaxDataSourceDescription == b.hidePaxDataSourceDescription &&
-      a.enableViaFlightSplits == b.enableViaFlightSplits
+      a.enableViaFlightSplits == b.enableViaFlightSplits &&
+      a.viaMinApiCoveragePercent == b.viaMinApiCoveragePercent
   }
 
   class Backend {
@@ -83,7 +85,7 @@ object FlightTableRow {
         if (flight.PcpTime.getOrElse(0L) < SDate.now().millisSinceEpoch) "before-now" else "from-now"
 
       val queuePax: Map[Queue, Int] = ViaFlightSplits
-        .paxPerQueue(flightWithSplits, props.paxFeedSourceOrder, props.enableViaFlightSplits)
+        .paxPerQueue(flightWithSplits, props.paxFeedSourceOrder, props.enableViaFlightSplits, props.viaMinApiCoveragePercent)
         .getOrElse(Map[Queue, Int]())
 
       val highlighterIsActive = props.flaggedNationalities.nonEmpty || props.flaggedAgeGroups.nonEmpty ||
@@ -277,7 +279,8 @@ object FlightTableRow {
                   props.directRedListFlight,
                   flight.Origin.isDomesticOrCta,
                   props.paxFeedSourceOrder,
-                  props.enableViaFlightSplits
+                  props.enableViaFlightSplits,
+                  props.viaMinApiCoveragePercent
                 )
               )
             } else {
@@ -288,7 +291,8 @@ object FlightTableRow {
                   props.directRedListFlight,
                   flight.Origin.isDomesticOrCta,
                   props.paxFeedSourceOrder,
-                  props.enableViaFlightSplits
+                  props.enableViaFlightSplits,
+                  props.viaMinApiCoveragePercent
                 ),
                 DataQualityIndicator(dq, flight.Terminal, "pax-rag", icon = false)
               )
@@ -302,7 +306,8 @@ object FlightTableRow {
 
       val flightId = flight.uniqueId.toString
 
-      val splitsDataQuality = FlightComponents.splitsDataQuality(flightWithSplits, props.enableViaFlightSplits)
+      val splitsDataQuality =
+        FlightComponents.splitsDataQuality(flightWithSplits, props.enableViaFlightSplits, props.viaMinApiCoveragePercent)
 
       val splitsOrder = props.splitsQueueOrder.map { q =>
         val pax = if (!flight.Origin.isDomesticOrCta) queuePax.getOrElse(q, 0).toString else "-"

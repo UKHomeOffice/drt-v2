@@ -3,22 +3,28 @@ package drt.shared
 import uk.gov.homeoffice.drt.arrivals.{ ApiFlightWithSplits, Splits }
 import uk.gov.homeoffice.drt.ports.Queues.Queue
 import uk.gov.homeoffice.drt.ports.SplitRatiosNs.SplitSources.ApiSplitsWithHistoricalEGateAndFTPercentages
-import uk.gov.homeoffice.drt.ports.{ ApiPaxTypeAndQueueCount, FeedSource, PaxTypeAndQueue, Queues }
+import uk.gov.homeoffice.drt.ports.{ ApiPaxTypeAndQueueCount, FeedSource, LiveFeedSource, PaxTypeAndQueue, Queues }
 import uk.gov.homeoffice.drt.splits.ApiSplitsToSplitRatio
 
 object ViaFlightSplits {
   def enabledFor(flight: ApiFlightWithSplits, enabled: Boolean): Boolean =
     enabled && flight.apiFlight.PreviousPort.exists(_ != flight.apiFlight.Origin)
 
-  def hasValidApi(flight: ApiFlightWithSplits, enabled: Boolean): Boolean =
-    if (enabledFor(flight, enabled)) validApiSplits(flight).nonEmpty else flight.hasValidApi
+  def hasValidApi(flight: ApiFlightWithSplits, enabled: Boolean, minApiCoveragePercent: Option[Int] = None): Boolean =
+    if (enabledFor(flight, enabled)) validApiSplits(flight, minApiCoveragePercent).nonEmpty else flight.hasValidApi
 
-  def useApiRatios(flight: ApiFlightWithSplits, splits: Splits, enabled: Boolean): Boolean =
-    enabledFor(flight, enabled) && splits.source == ApiSplitsWithHistoricalEGateAndFTPercentages
+  def useSharedRatios(
+      flight: ApiFlightWithSplits,
+      splits: Splits,
+      enabled: Boolean,
+      minApiCoveragePercent: Option[Int]
+  ): Boolean =
+    enabledFor(flight, enabled) &&
+      (minApiCoveragePercent.isDefined || splits.source == ApiSplitsWithHistoricalEGateAndFTPercentages)
 
-  def bestSplits(flight: ApiFlightWithSplits, enabled: Boolean): Option[Splits] =
+  def bestSplits(flight: ApiFlightWithSplits, enabled: Boolean, minApiCoveragePercent: Option[Int] = None): Option[Splits] =
     if (enabledFor(flight, enabled))
-      validApiSplits(flight).orElse {
+      validApiSplits(flight, minApiCoveragePercent).orElse {
         flight.copy(splits =
           flight.splits.filterNot(_.source == ApiSplitsWithHistoricalEGateAndFTPercentages)
         ).bestSplits
@@ -28,11 +34,12 @@ object ViaFlightSplits {
   def paxPerQueue(
       flight: ApiFlightWithSplits,
       sourceOrder: List[FeedSource],
-      enabled: Boolean
+      enabled: Boolean,
+      minApiCoveragePercent: Option[Int] = None
   ): Option[Map[Queue, Int]] =
-    bestSplits(flight, enabled)
+    bestSplits(flight, enabled, minApiCoveragePercent)
       .map { splits =>
-        if (useApiRatios(flight, splits, enabled)) {
+        if (useSharedRatios(flight, splits, enabled, minApiCoveragePercent)) {
           val totalPax = flight.apiFlight.bestPcpPaxEstimate(sourceOrder).getOrElse(0)
           val counts = paxSplits(splits, totalPax)
             .map(s => PaxTypeAndQueue(s.passengerType, s.queueType) -> s.paxCount.toInt)
@@ -62,8 +69,13 @@ object ViaFlightSplits {
     } else ApiSplitsToSplitRatio.applyPaxSplitsToFlightPax(splits, totalPax).splits
   }
 
-  private def validApiSplits(flight: ApiFlightWithSplits): Option[Splits] =
-    flight.splits.find(s =>
-      s.source == ApiSplitsWithHistoricalEGateAndFTPercentages && s.totalPax > 0 && s.totalPax > s.transPax
-    )
+  private def validApiSplits(flight: ApiFlightWithSplits, minApiCoveragePercent: Option[Int]): Option[Splits] =
+    flight.splits.find { split =>
+      val apiPcp = split.totalPax - split.transPax
+      split.source == ApiSplitsWithHistoricalEGateAndFTPercentages && split.totalPax > 0 && apiPcp > 0 &&
+      minApiCoveragePercent.forall { minimum =>
+        flight.apiFlight.PassengerSources.get(LiveFeedSource).flatMap(_.getPcpPax)
+          .exists(livePcp => livePcp > 0 && apiPcp.toLong * 100 >= livePcp.toLong * minimum)
+      }
+    }
 }

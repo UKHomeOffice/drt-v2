@@ -39,7 +39,8 @@ object TerminalDayFlightActor {
       requestHistoricSplitsActor: Option[ActorRef],
       requestHistoricPaxActor: Option[ActorRef],
       maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]],
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ): Props =
     Props(new TerminalDayFlightActor(
       year = date.year,
@@ -54,7 +55,8 @@ object TerminalDayFlightActor {
       maybeRequestHistoricSplitsActor = requestHistoricSplitsActor,
       maybeRequestHistoricPaxActor = requestHistoricPaxActor,
       maybeUpdateLiveView = maybeUpdateLiveView,
-      enableViaFlightSplits = enableViaFlightSplits
+      enableViaFlightSplits = enableViaFlightSplits,
+      viaMinApiCoveragePercent = viaMinApiCoveragePercent
     ))
 
   def propsPointInTime(
@@ -95,7 +97,8 @@ class TerminalDayFlightActor(
     maybeRequestHistoricSplitsActor: Option[ActorRef],
     maybeRequestHistoricPaxActor: Option[ActorRef],
     maybeUpdateLiveView: Option[(Iterable[ApiFlightWithSplits], Iterable[UniqueArrival]) => Future[Unit]],
-    enableViaFlightSplits: Boolean = false
+    enableViaFlightSplits: Boolean = false,
+    viaMinApiCoveragePercent: Option[Int] = None
 ) extends RecoveryActorLike {
   val loggerSuffix: String = maybePointInTime match {
     case None      => ""
@@ -273,8 +276,9 @@ class TerminalDayFlightActor(
           .filter(flight =>
             ViaFlightSplits.enabledFor(flight, enableViaFlightSplits) &&
               diff.splits.get(flight.unique).exists(_.exists(_.source == Historical)) &&
-              existing.flights.get(flight.unique).flatMap(ViaFlightSplits.bestSplits(_, enableViaFlightSplits)) !=
-                ViaFlightSplits.bestSplits(flight, enableViaFlightSplits)
+              existing.flights.get(flight.unique)
+                .flatMap(ViaFlightSplits.bestSplits(_, enableViaFlightSplits, viaMinApiCoveragePercent)) !=
+                ViaFlightSplits.bestSplits(flight, enableViaFlightSplits, viaMinApiCoveragePercent)
           )
           .flatMap(_.apiFlight.pcpRange(sourceOrder))
         (updatedState, minutes ++ historicMinutes, updates, removals)
