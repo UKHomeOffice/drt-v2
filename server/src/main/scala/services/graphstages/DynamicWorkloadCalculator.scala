@@ -44,7 +44,8 @@ case class DynamicWorkloadCalculator(
     flightHasWorkload: FlightFilter,
     fallbackProcessingTime: Double,
     uniqueFlights: Seq[ApiFlightWithSplits] => Iterable[ApiFlightWithSplits],
-    enableViaFlightSplits: Boolean = false
+    enableViaFlightSplits: Boolean = false,
+    viaMinApiCoveragePercent: Option[Int] = None
 ) extends WorkloadCalculatorLike {
 
   val log: Logger = LoggerFactory.getLogger(getClass)
@@ -78,7 +79,8 @@ case class DynamicWorkloadCalculator(
           fallbacks,
           paxFeedSourceOrder,
           terminalSplits,
-          enableViaFlightSplits
+          enableViaFlightSplits,
+          viaMinApiCoveragePercent
         )
         WholePassengerQueueSplits.queueWorkloads(workloadForFlight, flightsForTerminal)
       }

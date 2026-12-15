@@ -55,7 +55,8 @@ object FlightTableContent {
       userPreferences: UserPreferences,
       terminalPageTab: TerminalPageTabLoc,
       codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])],
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ) extends UseValueEq
 
   class Backend {
@@ -197,7 +198,8 @@ object FlightTableContent {
                           paxFeedSourceOrder = props.paxFeedSourceOrder,
                           showHighLighted = showHightlighted,
                           hidePaxDataSourceDescription = props.userPreferences.hidePaxDataSourceDescription,
-                          enableViaFlightSplits = props.enableViaFlightSplits
+                          enableViaFlightSplits = props.enableViaFlightSplits,
+                          viaMinApiCoveragePercent = props.viaMinApiCoveragePercent
                         )
 
                         FlightHighlighter.highlightedFlight(

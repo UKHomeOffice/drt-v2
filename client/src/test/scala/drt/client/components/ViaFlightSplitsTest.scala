@@ -37,6 +37,7 @@ object ViaFlightSplitsTest extends TestSuite {
         """{"useApiPaxNos":false,"displayWaitTimesToggle":false,"displayRedListInfo":false,"enableShiftPlanningChange":false,"enableStaffingPageWarnings":false}"""
       )
       assert(!flags.enableViaFlightSplits)
+      assert(flags.viaMinApiCoveragePercent.isEmpty)
     }
 
     test("enabled VIA flights use API ratios and carrier quality labels") {
@@ -49,6 +50,13 @@ object ViaFlightSplitsTest extends TestSuite {
     test("disabled VIA flights retain historical counts and labels") {
       val counts = ViaFlightSplits.paxPerQueue(flight, sourceOrder, enabled = false)
       val quality = FlightComponents.splitsDataQuality(flight)
+      assert(counts.contains(Map(Queues.NonEeaDesk -> 98)))
+      assert(quality.contains(HistoricalCarrierData))
+    }
+
+    test("configured cutoff selects the same fallback for queue counts and the quality label") {
+      val counts = ViaFlightSplits.paxPerQueue(flight, sourceOrder, enabled = true, Some(90))
+      val quality = FlightComponents.splitsDataQuality(flight, enableViaFlightSplits = true, Some(90))
       assert(counts.contains(Map(Queues.NonEeaDesk -> 98)))
       assert(quality.contains(HistoricalCarrierData))
     }

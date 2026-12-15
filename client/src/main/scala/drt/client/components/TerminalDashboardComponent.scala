@@ -135,7 +135,8 @@ object TerminalDashboardComponent {
                         userPreferences = props.userPreferences,
                         terminalPageTab = props.terminalPageTabLoc,
                         codeShares = props.codeShares,
-                        enableViaFlightSplits = featureFlags.enableViaFlightSplits
+                        enableViaFlightSplits = featureFlags.enableViaFlightSplits,
+                        viaMinApiCoveragePercent = featureFlags.viaMinApiCoveragePercent
                       )
                     )
                   ),

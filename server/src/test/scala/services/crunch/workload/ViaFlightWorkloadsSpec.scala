@@ -4,7 +4,7 @@ import controllers.ArrivalGenerator
 import drt.shared.ViaFlightSplits
 import services.crunch.CrunchTestLike
 import services.graphstages.{ DynamicWorkloadCalculator, FlightFilter }
-import uk.gov.homeoffice.drt.arrivals.{ ApiFlightWithSplits, FlightsWithSplits, Splits }
+import uk.gov.homeoffice.drt.arrivals.{ ApiFlightWithSplits, FlightsWithSplits, Passengers, Splits }
 import uk.gov.homeoffice.drt.ports.Queues.{ Open, QueueFallbacks }
 import uk.gov.homeoffice.drt.ports.SplitRatiosNs.SplitSources._
 import uk.gov.homeoffice.drt.ports.Terminals.T1
@@ -75,14 +75,56 @@ class ViaFlightWorkloadsSpec extends CrunchTestLike {
     ViaFlightSplits.paxPerQueue(flight, sourceOrder, enabled = true) must beSome(Map(Queues.EGate -> 9))
   }
 
-  private def workloads(flight: ApiFlightWithSplits, enabled: Boolean): Map[Queues.Queue, Int] = {
+  "An 80% cutoff keeps Arrivals and workloads aligned for both historic fallback and API" in {
+    val arrival = ArrivalGenerator.arrival(
+      iata = "ET0728",
+      schDt = "2026-01-07T08:20Z",
+      origin = PortCode("ADD"),
+      previousPort = Some(PortCode("GVA")),
+      totalPax = Some(300),
+      feedSource = LiveFeedSource
+    )
+    val api = Splits(apiCounts, ApiSplitsWithHistoricalEGateAndFTPercentages, None)
+    val historicWithTransfers = historic.copy(splits =
+      Set(
+        ApiPaxTypeAndQueueCount(PaxTypes.EeaMachineReadable, Queues.EGate, 60, None, None),
+        ApiPaxTypeAndQueueCount(PaxTypes.VisaNational, Queues.NonEeaDesk, 40, None, None),
+        ApiPaxTypeAndQueueCount(PaxTypes.Transit, Queues.Transfer, 100, None, None)
+      )
+    )
+    val flight = ApiFlightWithSplits(arrival, Set(api, historicWithTransfers))
+    val smaller = flight.copy(apiFlight =
+      arrival.copy(
+        PassengerSources = Map(LiveFeedSource -> Passengers(Some(98), None))
+      )
+    )
+    val cutoff = Some(80)
+    val historicCounts = Map(Queues.EGate -> 180, Queues.NonEeaDesk -> 120)
+    val acceptedApiCounts = Map(Queues.EGate -> 49, Queues.NonEeaDesk -> 49)
+
+    workloads(flight, enabled = true, cutoff) mustEqual historicCounts
+    ViaFlightSplits.paxPerQueue(flight, sourceOrder, enabled = true, cutoff) must beSome(historicCounts)
+    workloads(smaller, enabled = true, cutoff) mustEqual acceptedApiCounts
+    ViaFlightSplits.paxPerQueue(smaller, sourceOrder, enabled = true, cutoff) must beSome(acceptedApiCounts)
+
+    val legacyCounts = Map(Queues.EGate -> 240, Queues.NonEeaDesk -> 60)
+    workloads(flight, enabled = false, cutoff) mustEqual legacyCounts
+    workloads(flight.copy(splits = Set(historicWithTransfers)), enabled = true) mustEqual legacyCounts
+  }
+
+  private def workloads(
+      flight: ApiFlightWithSplits,
+      enabled: Boolean,
+      coverage: Option[Int] = None
+  ): Map[Queues.Queue, Int] = {
     val calculator = DynamicWorkloadCalculator(
       terminalProcTimes = Map(T1 -> Map.empty[PaxTypeAndQueue, Double]),
       fallbacks = QueueFallbacks((_, _) => Seq(Queues.EGate, Queues.NonEeaDesk)),
       flightHasWorkload = FlightFilter.regular(List(T1)),
       fallbackProcessingTime = 1d,
       uniqueFlights = identity,
-      enableViaFlightSplits = enabled
+      enableViaFlightSplits = enabled,
+      viaMinApiCoveragePercent = coverage
     )
     val loads = calculator.flightLoadMinutes(
       flight.apiFlight.pcpRange(sourceOrder),

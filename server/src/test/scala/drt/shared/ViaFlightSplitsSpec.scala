@@ -51,6 +51,35 @@ class ViaFlightSplitsSpec extends Specification {
       flight.apiFlight.bestPcpPaxEstimate(sourceOrder) must beSome(98)
     }
 
+    "apply an inclusive cutoff to non-transfer API and live counts" in {
+      val counts = Set(
+        ApiPaxTypeAndQueueCount(PaxTypes.EeaMachineReadable, Queues.EGate, 80, None, None),
+        ApiPaxTypeAndQueueCount(PaxTypes.Transit, Queues.Transfer, 30, None, None)
+      )
+      val candidate = flight.copy(
+        apiFlight = arrival.copy(PassengerSources = Map(LiveFeedSource -> Passengers(Some(120), Some(20)))),
+        splits = Set(api.copy(splits = counts), historic)
+      )
+      ViaFlightSplits.bestSplits(candidate, enabled = true, Some(80)) must beSome(api.copy(splits = counts))
+      ViaFlightSplits.bestSplits(candidate, enabled = true, Some(81)) must beSome(historic)
+    }
+
+    "fall back when a configured cutoff cannot be checked against positive live PCP" in {
+      val noLive = flight.copy(apiFlight =
+        arrival.copy(
+          PassengerSources = Map(ApiFeedSource -> Passengers(Some(88), None))
+        )
+      )
+      val zeroLivePcp = noLive.copy(apiFlight =
+        noLive.apiFlight.copy(
+          PassengerSources = noLive.apiFlight.PassengerSources + (LiveFeedSource -> Passengers(Some(5), Some(5)))
+        )
+      )
+      ViaFlightSplits.bestSplits(noLive, enabled = true, Some(80)) must beSome(historic)
+      ViaFlightSplits.bestSplits(zeroLivePcp, enabled = true, Some(80)) must beSome(historic)
+      ViaFlightSplits.bestSplits(noLive, enabled = true) must beSome(api)
+    }
+
     "preserve non-VIA behaviour even when enabled" in {
       val direct = flight.copy(apiFlight = arrival.copy(PreviousPort = None))
       ViaFlightSplits.hasValidApi(direct, enabled = true) must beFalse

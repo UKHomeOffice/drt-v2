@@ -345,7 +345,8 @@ object TerminalContentComponent {
                         userPreferences = props.userPreferences,
                         terminalPageTab = props.terminalPageTab,
                         codeShares = props.codeShares,
-                        enableViaFlightSplits = features.enableViaFlightSplits
+                        enableViaFlightSplits = features.enableViaFlightSplits,
+                        viaMinApiCoveragePercent = features.viaMinApiCoveragePercent
                       )
                     )
                   }

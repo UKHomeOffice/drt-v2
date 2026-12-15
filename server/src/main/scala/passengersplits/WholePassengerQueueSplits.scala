@@ -49,21 +49,24 @@ object WholePassengerQueueSplits {
       queueFallbacks: QueueFallbacks,
       paxFeedSourceOrder: List[FeedSource],
       terminalSplits: Terminal => Option[Splits],
-      enableViaFlightSplits: Boolean = false
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ): ApiFlightWithSplits => Map[Queue, Map[MillisSinceEpoch, List[Double]]] =
     flight =>
       ViaFlightSplits.bestSplits(
         flight,
-        enableViaFlightSplits
+        enableViaFlightSplits,
+        viaMinApiCoveragePercent
       ).orElse(terminalSplits(flight.apiFlight.Terminal)) match {
         case Some(splitsToUse) =>
           val pcpPax = flight.apiFlight.bestPcpPaxEstimate(paxFeedSourceOrder).getOrElse(0)
           val startMinute = SDate(flight.apiFlight.pcpRange(paxFeedSourceOrder).min)
           val terminalQueueFallbacks = (q: Queue, pt: PaxType) =>
             queueFallbacks.availableFallbacks(flight.apiFlight.Terminal)(q, pt, startMinute.toLocalDate).toList
-          val wholePaxSplits = if (ViaFlightSplits.useApiRatios(flight, splitsToUse, enableViaFlightSplits))
-            ViaFlightSplits.paxSplits(splitsToUse, pcpPax).toSeq
-          else wholePassengerSplits(pcpPax, splitsToUse.splits)
+          val wholePaxSplits =
+            if (ViaFlightSplits.useSharedRatios(flight, splitsToUse, enableViaFlightSplits, viaMinApiCoveragePercent))
+              ViaFlightSplits.paxSplits(splitsToUse, pcpPax).toSeq
+            else wholePassengerSplits(pcpPax, splitsToUse.splits)
           distributePaxOverQueuesAndMinutes(pcpPax, wholePaxSplits, terminalQueueFallbacks, startMinute)
         case None =>
           log.error(s"No splits found for ${flight.apiFlight.flightCode}")

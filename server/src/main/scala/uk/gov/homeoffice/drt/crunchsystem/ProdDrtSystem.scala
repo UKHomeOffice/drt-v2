@@ -46,7 +46,8 @@ case class ProdDrtSystem @Inject() (airportConfig: AirportConfig, params: DrtPar
     paxFeedSourceOrder = paxFeedSourceOrder,
     terminalSplits = splitsCalculator.terminalSplits,
     updateLiveView = updateFlightsLiveView,
-    enableViaFlightSplits = config.get[Boolean]("feature-flags.enable-via-flight-splits")
+    enableViaFlightSplits = config.get[Boolean]("feature-flags.enable-via-flight-splits"),
+    viaMinApiCoveragePercent = services.arrivals.ViaFlightSplitsConfig.minApiCoveragePercent(config)
   )
 
   override val manifestLookupService: ManifestLookupLike = ManifestLookup(aggregatedDb)
