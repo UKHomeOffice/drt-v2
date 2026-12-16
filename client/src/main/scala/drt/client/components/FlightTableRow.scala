@@ -67,7 +67,8 @@ object FlightTableRow {
       a.flaggedAgeGroups == b.flaggedAgeGroups &&
       a.showNumberOfVisaNationals == b.showNumberOfVisaNationals &&
       a.showHighlightedRows == b.showHighlightedRows &&
-      a.showRequireAllSelected == b.showRequireAllSelected
+      a.showRequireAllSelected == b.showRequireAllSelected &&
+      a.hidePaxDataSourceDescription == b.hidePaxDataSourceDescription
   }
 
   class Backend {
