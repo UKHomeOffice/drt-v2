@@ -149,7 +149,9 @@ object PortDesksAndWaitsProvider {
       flightFilter: FlightFilter,
       paxFeedSourceOrder: List[FeedSource],
       sla: (LocalDate, Queue) => Future[Int],
-      uniqueFlights: Seq[ApiFlightWithSplits] => Iterable[ApiFlightWithSplits]
+      uniqueFlights: Seq[ApiFlightWithSplits] => Iterable[ApiFlightWithSplits],
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ): PortDesksAndWaitsProvider = {
 
     val calculator = DynamicWorkloadCalculator(
@@ -157,7 +159,9 @@ object PortDesksAndWaitsProvider {
       fallbacks = QueueFallbacks(QueueConfig.queuesForDateAndTerminal(airportConfig.queuesByTerminal)),
       flightHasWorkload = flightFilter,
       fallbackProcessingTime = AirportConfigDefaults.fallbackProcessingTime,
-      uniqueFlights = uniqueFlights
+      uniqueFlights = uniqueFlights,
+      enableViaFlightSplits = enableViaFlightSplits,
+      viaMinApiCoveragePercent = viaMinApiCoveragePercent
     )
 
     PortDesksAndWaitsProvider(

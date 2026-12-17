@@ -2,14 +2,16 @@ package actors.daily
 
 import org.apache.pekko.actor.ActorRef
 import org.apache.pekko.pattern.ask
+import org.apache.pekko.testkit.TestProbe
 import controllers.ArrivalGenerator.arrivalForDayAndTerminal
 import drt.shared.FlightsApi.RemoveSplits
 import services.crunch.CrunchTestLike
 import uk.gov.homeoffice.drt.actor.commands.Commands.GetState
+import uk.gov.homeoffice.drt.actor.commands.TerminalUpdateRequest
 import uk.gov.homeoffice.drt.arrivals._
-import uk.gov.homeoffice.drt.ports.LiveFeedSource
-import uk.gov.homeoffice.drt.ports.Queues.{ EeaDesk, Queue }
-import uk.gov.homeoffice.drt.ports.SplitRatiosNs.SplitSources.Historical
+import uk.gov.homeoffice.drt.ports.{ ApiPaxTypeAndQueueCount, LiveFeedSource, PaxTypes, PortCode }
+import uk.gov.homeoffice.drt.ports.Queues.{ EeaDesk, Queue, Transfer }
+import uk.gov.homeoffice.drt.ports.SplitRatiosNs.SplitSources.{ ApiSplitsWithHistoricalEGateAndFTPercentages, Historical }
 import uk.gov.homeoffice.drt.ports.Terminals.{ T1, T2, Terminal }
 import uk.gov.homeoffice.drt.time.{ SDate, SDateLike, UtcDate }
 
@@ -88,6 +90,89 @@ class TerminalDayFlightActorSpec extends CrunchTestLike {
   }
 
   "Given a TerminalDayFlightActor with a flight" >> {
+    Seq(
+      ("enabled VIA", Some(PortCode("GVA")), true, true),
+      ("disabled VIA", Some(PortCode("GVA")), false, false),
+      ("non-VIA", None, true, false)
+    ).foreach { case (description, previousPort, enabled, shouldRecalculate) =>
+      s"schedule historic-split passenger load recalculation only for $description when needed" >> {
+        val actor = actorForTerminalAndDate(terminal, date.toUtcDate, enableViaFlightSplits = enabled)
+        val arrival = arrivalForDayAndTerminal(date, terminal).toArrival(LiveFeedSource).copy(
+          Origin = PortCode("ADD"),
+          PreviousPort = previousPort,
+          PcpTime = Some(date.millisSinceEpoch),
+          PassengerSources = Map(LiveFeedSource -> Passengers(Some(98), Some(0)))
+        )
+        Await.result(actor.ask(ArrivalsDiff(Seq(arrival), Seq.empty)), 2.seconds)
+
+        val updates = Await.result(
+          actor.ask(SplitsForArrivals(Map(arrival.unique -> Set(Splits(Set.empty, Historical, None)))))
+            .mapTo[Set[TerminalUpdateRequest]],
+          2.seconds
+        )
+
+        val expected = if (shouldRecalculate) Set(TerminalUpdateRequest(terminal, date.toLocalDate)) else Set.empty
+        updates mustEqual expected
+
+        val allTransfer = Splits(
+          Set(ApiPaxTypeAndQueueCount(PaxTypes.Transit, Transfer, 98, None, None)),
+          Historical,
+          None
+        )
+        val replacementUpdates = Await.result(
+          actor.ask(SplitsForArrivals(Map(arrival.unique -> Set(allTransfer)))).mapTo[Set[TerminalUpdateRequest]],
+          2.seconds
+        )
+        replacementUpdates mustEqual expected
+      }
+    }
+
+    Seq(300 -> true, 98 -> false).foreach { case (livePax, shouldRecalculate) =>
+      s"request a workload refresh for late history only if it becomes the selected split ($livePax live PCP)" >> {
+        val actor = actorForTerminalAndDate(
+          terminal,
+          date.toUtcDate,
+          enableViaFlightSplits = true,
+          viaMinApiCoveragePercent = Some(80)
+        )
+        val arrival = arrivalForDayAndTerminal(date, terminal).toArrival(LiveFeedSource).copy(
+          Origin = PortCode("ADD"),
+          PreviousPort = Some(PortCode("GVA")),
+          PcpTime = Some(date.millisSinceEpoch),
+          PassengerSources = Map(LiveFeedSource -> Passengers(Some(livePax), Some(0)))
+        )
+        val api = Splits(
+          Set(ApiPaxTypeAndQueueCount(PaxTypes.EeaMachineReadable, EeaDesk, 88, None, None)),
+          ApiSplitsWithHistoricalEGateAndFTPercentages,
+          None
+        )
+        Await.result(actor.ask(ArrivalsDiff(Seq(arrival), Seq.empty)), 2.seconds)
+        Await.result(actor.ask(SplitsForArrivals(Map(arrival.unique -> Set(api)))), 2.seconds)
+
+        val updates = Await.result(
+          actor.ask(SplitsForArrivals(Map(arrival.unique -> Set(api.copy(source = Historical)))))
+            .mapTo[Set[TerminalUpdateRequest]],
+          2.seconds
+        )
+        val expected = if (shouldRecalculate) Set(TerminalUpdateRequest(terminal, date.toLocalDate)) else Set.empty
+        updates mustEqual expected
+      }
+    }
+
+    "include PreviousPort in automatic historic split requests" >> {
+      val requests = TestProbe()
+      val actor = actorForTerminalAndDate(terminal, date.toUtcDate, Some(requests.ref))
+      val arrival = arrivalForDayAndTerminal(date, terminal).toArrival(LiveFeedSource).copy(
+        Origin = PortCode("ADD"),
+        PreviousPort = Some(PortCode("GVA"))
+      )
+
+      Await.result(actor.ask(ArrivalsDiff(Seq(arrival), Seq.empty)), 2.seconds)
+
+      requests.expectMsgType[Iterable[(UniqueArrival, Option[PortCode])]].toSet mustEqual
+        Set((arrival.unique, arrival.PreviousPort))
+    }
+
     "When I send it a message to remove splits" >> {
       "I should see that the flight no longer has splits" >> {
         val terminalDayActor: ActorRef = actorForTerminalAndDate(terminal, date.toUtcDate)
@@ -120,7 +205,13 @@ class TerminalDayFlightActorSpec extends CrunchTestLike {
     }
   }
 
-  private def actorForTerminalAndDate(terminal: Terminal, date: UtcDate): ActorRef = {
+  private def actorForTerminalAndDate(
+      terminal: Terminal,
+      date: UtcDate,
+      requestHistoricSplitsActor: Option[ActorRef] = None,
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
+  ): ActorRef = {
     system.actorOf(TerminalDayFlightActor.propsWithRemovalsCutoff(
       terminal,
       date,
@@ -128,9 +219,11 @@ class TerminalDayFlightActorSpec extends CrunchTestLike {
       None,
       paxFeedSourceOrder,
       None,
+      requestHistoricSplitsActor,
       None,
       None,
-      None
+      enableViaFlightSplits,
+      viaMinApiCoveragePercent
     ))
   }
 }

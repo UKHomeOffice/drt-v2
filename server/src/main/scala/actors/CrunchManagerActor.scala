@@ -8,7 +8,7 @@ import org.apache.pekko.stream.scaladsl.{ Sink, Source }
 import org.slf4j.LoggerFactory
 import uk.gov.homeoffice.drt.actor.commands.TerminalUpdateRequest
 import uk.gov.homeoffice.drt.arrivals.{ ApiFlightWithSplits, UniqueArrival }
-import uk.gov.homeoffice.drt.ports.AirportConfig
+import uk.gov.homeoffice.drt.ports.{ AirportConfig, PortCode }
 import uk.gov.homeoffice.drt.ports.SplitRatiosNs.SplitSources.{
   ApiSplitsWithHistoricalEGateAndFTPercentages,
   Historical
@@ -56,16 +56,16 @@ object CrunchManagerActor {
       UtcDate
   ) => Source[(UtcDate, Seq[ApiFlightWithSplits]), NotUsed])(implicit
       mat: Materializer
-  ): UtcDate => Future[Seq[UniqueArrival]] =
+  ): UtcDate => Future[Seq[(UniqueArrival, Option[PortCode])]] =
     date =>
       allTerminalsFlights(date, date)
         .map { case (_, arrivals) =>
           arrivals
             .filter(!_.apiFlight.Origin.isDomesticOrCta)
             .filter(!_.splits.exists(_.source == Historical))
-            .map(_.unique)
+            .map(fws => (fws.unique, fws.apiFlight.PreviousPort))
         }
-        .runWith(Sink.fold(Seq[UniqueArrival]())(_ ++ _))
+        .runWith(Sink.fold(Seq.empty[(UniqueArrival, Option[PortCode])])(_ ++ _))
 
   def historicSplitsArrivalKeysForDate(allTerminalsFlights: (
       UtcDate,
@@ -73,16 +73,16 @@ object CrunchManagerActor {
   ) => Source[(UtcDate, Seq[ApiFlightWithSplits]), NotUsed])(implicit
       mat: Materializer,
       ec: ExecutionContext
-  ): UtcDate => Future[Seq[UniqueArrival]] =
+  ): UtcDate => Future[Seq[(UniqueArrival, Option[PortCode])]] =
     date =>
       allTerminalsFlights(date, date)
         .map { case (_, arrivals) =>
           arrivals
             .filter(!_.apiFlight.Origin.isDomesticOrCta)
             .filter(_.splits.exists(_.source == Historical))
-            .map(_.unique)
+            .map(fws => (fws.unique, fws.apiFlight.PreviousPort))
         }
-        .runWith(Sink.fold(Seq[UniqueArrival]())(_ ++ _))
+        .runWith(Sink.fold(Seq.empty[(UniqueArrival, Option[PortCode])])(_ ++ _))
         .map { keys =>
           log.info(s"Found ${keys.size} arrival keys for historic splits recalculation for ${date.toISOString}")
           keys
@@ -139,8 +139,8 @@ object CrunchManagerActor {
 }
 
 class CrunchManagerActor(
-    missingHistoricManifestArrivalKeys: UtcDate => Future[Iterable[UniqueArrival]],
-    historicManifestArrivalKeys: UtcDate => Future[Iterable[UniqueArrival]],
+    missingHistoricManifestArrivalKeys: UtcDate => Future[Iterable[(UniqueArrival, Option[PortCode])]],
+    historicManifestArrivalKeys: UtcDate => Future[Iterable[(UniqueArrival, Option[PortCode])]],
     historicPaxArrivalKeys: UtcDate => Future[Iterable[UniqueArrival]]
 )(implicit ec: ExecutionContext, mat: Materializer, ac: AirportConfig) extends Actor {
   private val log = LoggerFactory.getLogger(getClass)
@@ -211,10 +211,10 @@ class CrunchManagerActor(
       .flatMap(ld => terminals(ld).map(TerminalUpdateRequest(_, ld)))
   }
 
-  private def queueLookups(
+  private def queueLookups[A](
       millis: Set[Long],
       subscriber: Option[ActorRef],
-      lookup: UtcDate => Future[Iterable[UniqueArrival]],
+      lookup: UtcDate => Future[Iterable[A]],
       label: String
   )
       : Unit =

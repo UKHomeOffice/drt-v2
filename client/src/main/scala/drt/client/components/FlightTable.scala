@@ -59,7 +59,9 @@ object FlightTable {
       originMapper: (PortCode, Option[PortCode], html_<^.TagMod) => VdomNode,
       userPreferences: UserPreferences,
       terminalPageTab: TerminalPageTabLoc,
-      codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])]
+      codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])],
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ) extends UseValueEq
 
   case class State(showHighlightedRows: Boolean)
@@ -232,7 +234,9 @@ object FlightTable {
               flightHighlight = props.flightHighlight,
               userPreferences = props.userPreferences,
               terminalPageTab = props.terminalPageTab,
-              codeShares = props.codeShares
+              codeShares = props.codeShares,
+              enableViaFlightSplits = props.enableViaFlightSplits,
+              viaMinApiCoveragePercent = props.viaMinApiCoveragePercent
             )
           )
         ),

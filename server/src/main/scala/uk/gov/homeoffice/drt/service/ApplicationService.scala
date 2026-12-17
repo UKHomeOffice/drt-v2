@@ -96,6 +96,8 @@ case class ApplicationService(
     airportConfig: AirportConfig
 ) {
   val log: Logger = LoggerFactory.getLogger(getClass)
+  val enableViaFlightSplits: Boolean = config.get[Boolean]("feature-flags.enable-via-flight-splits")
+  private val viaMinApiCoveragePercent: Option[Int] = services.arrivals.ViaFlightSplitsConfig.minApiCoveragePercent(config)
   private val walkTimeProvider: (Terminal, String, String) => Option[Int] =
     WalkTimeProvider(params.gateWalkTimesFilePath, params.standWalkTimesFilePath)
 
@@ -148,7 +150,9 @@ case class ApplicationService(
       FlightFilter.forPortConfig(airportConfig),
       feedService.paxFeedSourceOrder,
       slaForDateAndQueue,
-      uniqueArrivals
+      uniqueArrivals,
+      enableViaFlightSplits,
+      viaMinApiCoveragePercent
     )
 
   private val deploymentSlas: (LocalDate, Queue) => Future[Int] =
@@ -169,7 +173,9 @@ case class ApplicationService(
       FlightFilter.forPortConfig(airportConfig),
       feedService.paxFeedSourceOrder,
       deploymentSlas,
-      uniqueArrivals
+      uniqueArrivals,
+      enableViaFlightSplits,
+      viaMinApiCoveragePercent
     )
 
   private def walkTimeProviderWithFallback(arrival: Arrival): MillisSinceEpoch = {
@@ -330,7 +336,8 @@ case class ApplicationService(
           portCode = airportConfig.portCode,
           flightsRouterActor = actorService.flightsRouterActor,
           splitsFromManifest = splitsCalculator.splitsForManifest,
-          maybeBestAvailableManifest = manifestLookupService.maybeBestAvailableManifest
+          maybeBestAvailableManifest = manifestLookupService.maybeBestAvailableManifest,
+          enableViaFlightSplits = enableViaFlightSplits
         )
 
         val (historicPaxQueueActor, historicPaxKillSwitch) = RunnableHistoricPax(
