@@ -165,7 +165,7 @@ case class ManifestLookup(tables: AggregatedDbTables)(implicit mat: Materializer
 
   private def sameFlightAndDay5WeekWindowPreviousYearQuery(uniqueArrivalKey: UniqueArrivalKey)
       : SqlStreamingAction[Vector[(String, String, String, Timestamp)], (String, String, String, Timestamp), Effect] = {
-    val scheduled = uniqueArrivalKey.scheduled.toISODateOnly
+    val scheduled = uniqueArrivalKey.scheduled.toUtcDate.toISOString
 
     sql"""SELECT
             arrival_port_code,
@@ -198,7 +198,7 @@ case class ManifestLookup(tables: AggregatedDbTables)(implicit mat: Materializer
 
   private def sameFlight3WeekWindowPreviousYearQuery(uniqueArrivalKey: UniqueArrivalKey)
       : SqlStreamingAction[Vector[(String, String, String, Timestamp)], (String, String, String, Timestamp), Effect] = {
-    val scheduled = uniqueArrivalKey.scheduled.toISODateOnly
+    val scheduled = uniqueArrivalKey.scheduled.toUtcDate.toISOString
     sql"""SELECT
             arrival_port_code,
             departure_port_code,
@@ -225,7 +225,7 @@ case class ManifestLookup(tables: AggregatedDbTables)(implicit mat: Materializer
 
   private def sameRouteAndDay3WeekWindowPreviousYearQuery(uniqueArrivalKey: UniqueArrivalKey)
       : SqlStreamingAction[Vector[(String, String, String, Timestamp)], (String, String, String, Timestamp), Effect] = {
-    val scheduled = uniqueArrivalKey.scheduled.toISODateOnly
+    val scheduled = uniqueArrivalKey.scheduled.toUtcDate.toISOString
     sql"""SELECT
             arrival_port_code,
             departure_port_code,

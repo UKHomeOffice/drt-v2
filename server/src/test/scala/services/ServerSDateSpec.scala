@@ -191,6 +191,17 @@ class ServerSDateSpec extends Specification {
     }
   }
 
+  "UTC lookup dates and London display dates can differ during BST" >> {
+    val utc = SDate("2026-07-01T23:30Z")
+    val london = SDate(utc, europeLondonTimeZone)
+
+    (utc.toUtcDate.toISOString === "2026-07-01") and
+      (london.toUtcDate.toISOString === "2026-07-01") and
+      (london.toLocalDate.toISOString === "2026-07-02") and
+      (utc.toLocalDateTimeString === "2026-07-02 00:30") and
+      (london.toLocalDateTimeString === "2026-07-02 00:30")
+  }
+
   "When I ask for the year, month & day for a Europe/London BST date" >> {
     "Given a BST date/time of 2020-06-25T00:00" >> {
       val date = SDate("2020-06-25T00:00", europeLondonTimeZone)

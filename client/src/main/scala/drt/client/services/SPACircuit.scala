@@ -21,7 +21,7 @@ import uk.gov.homeoffice.drt.ports.Terminals.Terminal
 import uk.gov.homeoffice.drt.ports.config.slas.SlaConfigs
 import uk.gov.homeoffice.drt.ports.{ AirportConfig, AirportInfo, FeedSource, PortCode }
 import uk.gov.homeoffice.drt.redlist.RedListUpdates
-import uk.gov.homeoffice.drt.time.{ LocalDate, SDateLike }
+import uk.gov.homeoffice.drt.time.{ LocalDate, SDateLike, UtcDate }
 import uk.gov.homeoffice.drt.training.FeatureGuide
 
 import scala.collection.immutable.{ HashSet, Map }
@@ -42,6 +42,11 @@ sealed trait ViewMode {
   def dayStart: SDateLike = SDate.midnightOf(dateTime)
 
   def dayEnd: SDateLike = dayStart.addDays(1).addMinutes(-1)
+
+  def manifestSummaryDates: (UtcDate, UtcDate) = {
+    val end = dayEnd
+    (end.toUtcDate, end.addHours(-24).toUtcDate)
+  }
 
   def isLive: Boolean
 
