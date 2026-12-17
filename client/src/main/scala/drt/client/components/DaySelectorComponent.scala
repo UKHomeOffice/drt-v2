@@ -168,7 +168,7 @@ object DaySelectorComponent extends ScalaCssReactImplicits {
           UrlDateParameter(Option(dateString)),
           UrlTimeRangeStart(Option(selectedWindow.start)),
           UrlTimeRangeEnd(Option(selectedWindow.end)),
-          UrlTimeMachineDateParameter(tmDate.map(_.date.toISOString)),
+          UrlTimeMachineDateParameter(tmDate.map(_.date)),
           UrlTimeSelectedParameter(Option(s.time))
         )
 
@@ -180,10 +180,10 @@ object DaySelectorComponent extends ScalaCssReactImplicits {
 
       def updateUrlWithDateCallback(date: Option[SDateLike], tmDate: Option[TimeMachineDate]): Callback = {
         val params = List(
-          UrlDateParameter(date.map(_.toISODateOnly)),
+          UrlDateParameter(date.map(_.toLocalDate.toISOString)),
           UrlTimeRangeStart(None),
           UrlTimeRangeEnd(None),
-          UrlTimeMachineDateParameter(tmDate.map(_.date.toISOString))
+          UrlTimeMachineDateParameter(tmDate.map(_.date))
         )
 
         props.router.set(
