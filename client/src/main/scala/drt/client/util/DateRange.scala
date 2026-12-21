@@ -12,7 +12,7 @@ object DateRange {
 
   def apply(start: UtcDate, end: UtcDate): Seq[UtcDate] =
     LazyList
-      .iterate(SDate(start))(_.addDays(1))
+      .iterate(SDate(start))(_.addHours(24))
       .takeWhile(_.toUtcDate <= end)
       .map(_.toUtcDate)
 }

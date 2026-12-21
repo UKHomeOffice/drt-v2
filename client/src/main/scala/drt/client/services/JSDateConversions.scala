@@ -5,7 +5,8 @@ import drt.shared.CrunchApi.MillisSinceEpoch
 import uk.gov.homeoffice.drt.time.{ LocalDate, MilliDate, SDateLike, UtcDate }
 
 import java.time.format.DateTimeFormatter
-import java.time.{ Instant, LocalDateTime, ZoneId }
+import java.time.temporal.{ ChronoField, ChronoUnit }
+import java.time.{ Instant, LocalDateTime, OffsetDateTime, ZoneId, ZoneOffset }
 import scala.language.implicitConversions
 import scala.util.Try
 
@@ -61,8 +62,8 @@ object JSDateConversions {
       override def toLocalDate: LocalDate = LocalDate(getFullYear, getMonth, getDate)
 
       override def toUtcDate: UtcDate = {
-        val utcLastMidnight = getUtcLastMidnight
-        UtcDate(utcLastMidnight.getFullYear, utcLastMidnight.getMonth, utcLastMidnight.getDate)
+        val date = Instant.ofEpochMilli(ms).atOffset(ZoneOffset.UTC).toLocalDate
+        UtcDate(date.getYear, date.getMonthValue, date.getDayOfMonth)
       }
 
       override def toISOString: String = mdate.format(DateTimeFormatter.ISO_DATE_TIME)
@@ -76,7 +77,7 @@ object JSDateConversions {
 
       def startOfTheMonth: SDateLike = SDate(mdate.getYear, mdate.getMonthValue, 1, 0, 0, 0)
 
-      def getUtcLastMidnight: SDateLike = SDate(mdate.toLocalDate.atStartOfDay(ZoneId.of(utc)).toInstant.toEpochMilli)
+      def getUtcLastMidnight: SDateLike = SDate(Instant.ofEpochMilli(ms).truncatedTo(ChronoUnit.DAYS).toEpochMilli)
 
       def getLocalLastMidnight: SDateLike = SDate(getFullYear, getMonth, getDate)
 
@@ -94,13 +95,7 @@ object JSDateConversions {
     def apply(y: Int, m: Int, d: Int, h: Int = 0, mm: Int = 0, s: Int = 0, ms: Int = 0): SDateLike =
       JSSDate(LocalDateTime.of(y, m, d, h, mm, s, ms * 1000000))
 
-    /**
-     * *
-     * dateString is an ISO parseable datetime representation, with optional timezone
-     *
-     * @param dateString
-     * @return
-     */
+    /** Parses a date or datetime as London time unless the datetime specifies an offset. */
     def apply(dateString: String): SDateLike =
       parse(dateString).getOrElse(throw new IllegalArgumentException(s"Could not parse date string: $dateString"))
 
@@ -130,7 +125,7 @@ object JSDateConversions {
       today.addDays(daysToAdd)
     }
 
-    def now(): SDateLike = JSSDate(LocalDateTime.now())
+    def now(): SDateLike = JSSDate(Instant.now().toEpochMilli)
 
     def apply(localDate: LocalDate): SDateLike = parseLocalDateString(localDate.toISOString)
 
@@ -147,13 +142,13 @@ object JSDateConversions {
   )
 
   private def parseDateTimeString(dateString: String): SDateLike = {
-    val tz = if (dateString.endsWith("Z")) "UTC" else "Europe/London"
-    val millis = LocalDateTime
-      .parse(dateString.replace(" ", "T"), DateTimeFormatter.ISO_DATE_TIME)
-      .atZone(ZoneId.of(tz))
-      .toInstant.toEpochMilli
+    val parsed = DateTimeFormatter.ISO_DATE_TIME.parse(dateString.replace(" ", "T"))
+    val instant = if (parsed.isSupported(ChronoField.OFFSET_SECONDS))
+      OffsetDateTime.from(parsed).toInstant
+    else
+      LocalDateTime.from(parsed).atZone(europeLondonZoneId).toInstant
 
-    SDate(millis)
+    SDate(instant.toEpochMilli)
   }
 
   def startOfDay(d: SDateLike): SDateLike = SDate(d.getFullYear, d.getMonth, d.getDate)

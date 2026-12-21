@@ -2,9 +2,11 @@ package drt.client.services
 
 import drt.client.services.JSDateConversions.SDate
 import drt.client.services.JSDateConversions.SDate.JSSDate
+import drt.client.util.DateRange
 import uk.gov.homeoffice.drt.time.{ LocalDate, MilliDate, SDateLike, UtcDate }
 import utest.{ TestSuite, _ }
 
+import java.time.Instant
 import scala.scalajs.js.Date
 
 object SDateTests extends TestSuite {
@@ -73,6 +75,36 @@ object SDateTests extends TestSuite {
       }
 
       test("When parsing a string to an option of an SDate") - {
+        test("Numeric offsets identify an instant independently of London time") - {
+          val positive = SDate("2026-07-02T00:30+02:00")
+          val negative = SDate("2026-07-01T22:30-02:00")
+
+          assert(positive == SDate("2026-07-01T22:30Z"))
+          assert(negative == SDate("2026-07-02T00:30Z"))
+        }
+
+        test("Explicit offsets distinguish the two occurrences of a repeated London time") - {
+          val before = SDate("2025-10-26T01:30+01:00")
+          val after = SDate("2025-10-26T01:30+00:00")
+
+          assert(before == SDate("2025-10-26T00:30Z"))
+          assert(after == SDate("2025-10-26T01:30Z"))
+          assert(before.toLocalDateTimeString == after.toLocalDateTimeString)
+          assert(SDate("2025-10-26T01:30") == before)
+        }
+
+        test("Legacy offset-free strings still round-trip in London time") - {
+          val date = SDate("2026-07-01T23:30Z")
+          assert(date.toISOString == "2026-07-02T00:30:00")
+          assert(date.toLocalDateTimeString == "2026-07-02 00:30")
+          assert(SDate(date.toISOString) == date)
+          assert(SDate(date.toLocalDateTimeString) == date)
+        }
+
+        test("An invalid numeric offset is not accepted as London time") - {
+          assert(SDate.parse("2026-07-02T00:30+25:00").isEmpty)
+        }
+
         test(
           "Given a valid datetime string ending in a z (zulu time) falling inside BST, then you should get back the correct time as an SDate Option"
         ) - {
@@ -226,6 +258,43 @@ object SDateTests extends TestSuite {
 
         assert(result == expected)
       }
+    }
+
+    test("UTC dates and midnight are independent of the London calendar day") - {
+      val date = SDate(Instant.parse("2026-07-01T23:30:00Z").toEpochMilli)
+      val localDate = date.toLocalDate
+      val urlDate = localDate.toISOString
+      val utcMidnight = Instant.parse("2026-07-01T00:00:00Z").toEpochMilli
+
+      assert(date.toUtcDate == UtcDate(2026, 7, 1))
+      assert(date.getUtcLastMidnight.millisSinceEpoch == utcMidnight)
+      assert(localDate == LocalDate(2026, 7, 2))
+      assert(urlDate == "2026-07-02")
+      assert(urlDate == date.toISODateOnly)
+      assert(SDate(urlDate).toLocalDate == localDate)
+      assert(SDate(date.toUtcDate).toUtcDate == date.toUtcDate)
+    }
+
+    test("UTC date ranges contain each day once across the start of BST") - {
+      val start = UtcDate(2026, 3, 28)
+      val end = UtcDate(2026, 3, 31)
+
+      assert(DateRange(start, end).toList == List(start, UtcDate(2026, 3, 29), UtcDate(2026, 3, 30), end))
+    }
+
+    test("Manifest summary dates cover a selected London day that starts on the previous UTC date") - {
+      val view = ViewDay(LocalDate(2026, 7, 2), None)
+
+      assert(view.dayStart.toUtcDate == UtcDate(2026, 7, 1))
+      assert(view.manifestSummaryDates == ((UtcDate(2026, 7, 2), UtcDate(2026, 7, 1))))
+    }
+
+    test("SDate.now represents the current instant") - {
+      val before = Instant.now().toEpochMilli
+      val now = SDate.now().millisSinceEpoch
+      val after = Instant.now().toEpochMilli
+
+      assert(now >= before, now <= after)
     }
 
     test("first day of the week ") - {

@@ -34,13 +34,14 @@ class ViewModeHandler[M](
   }
 
   def initialRequests(currentViewMode: ViewMode, newViewMode: ViewMode): EffectSet = {
+    val (currentManifestDate, previousManifestDate) = newViewMode.manifestSummaryDates
     val effects = Effect(Future(GetInitialPortState(newViewMode))) +
       Effect(Future(GetStaffMovements(newViewMode))) +
       Effect(Future(GetDayOfShiftAssignments(newViewMode))) +
       Effect(Future(GetShiftAssignments(newViewMode))) +
       Effect(Future(GetFixedPoints(newViewMode))) +
-      Effect(Future(GetManifestSummariesForDate(newViewMode.dayEnd.toUtcDate))) +
-      Effect(Future(GetManifestSummariesForDate(newViewMode.dayEnd.addDays(-1).toUtcDate)))
+      Effect(Future(GetManifestSummariesForDate(currentManifestDate))) +
+      Effect(Future(GetManifestSummariesForDate(previousManifestDate)))
 
     val isHistoricView = newViewMode.dayEnd < now().getLocalLastMidnight
 

@@ -49,6 +49,7 @@ import uk.gov.homeoffice.drt.ports.{ AirportConfig, PortCode }
 import uk.gov.homeoffice.drt.ports.Terminals.Terminal
 import uk.gov.homeoffice.drt.time.{ LocalDate, SDateLike }
 
+import java.time.Instant
 import scala.scalajs.js.annotation.{ JSExport, JSExportTopLevel }
 import scala.util.Try
 
@@ -106,8 +107,13 @@ object SPAMain {
     override val paramName = "date"
   }
 
-  object UrlTimeMachineDateParameter extends UrlDateLikeParameter {
-    override val paramName = "tm-date"
+  object UrlTimeMachineDateParameter {
+    val paramName: String = "tm-date"
+
+    def apply(date: Option[SDateLike]): UrlParameter = new UrlParameter {
+      override val name: String = paramName
+      override val value: Option[String] = date.map(d => Instant.ofEpochMilli(d.millisSinceEpoch).toString)
+    }
   }
 
   object UrlTimeRangeStart extends UrlDateLikeParameter {
@@ -344,6 +350,8 @@ object SPAMain {
     override def title(maybeTerminal: Option[Terminal]): String = title("Forecast upload", maybeTerminal)
   }
 
+  private val (currentManifestDate, previousManifestDate) = ViewLive.manifestSummaryDates
+
   private val initialRequestsActions = Seq(
     GetApplicationVersion,
     GetContactDetails,
@@ -361,8 +369,8 @@ object SPAMain {
     GetOohStatus,
     GetFeatureFlags,
     GetGateStandWalktime,
-    GetManifestSummariesForDate(SDate.now().toUtcDate),
-    GetManifestSummariesForDate(SDate.now().addDays(-1).toUtcDate),
+    GetManifestSummariesForDate(currentManifestDate),
+    GetManifestSummariesForDate(previousManifestDate),
     GetSlaConfigs,
     GetUserPreferences
   )
