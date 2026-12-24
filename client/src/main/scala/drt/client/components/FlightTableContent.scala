@@ -54,7 +54,9 @@ object FlightTableContent {
       originMapper: (PortCode, Option[PortCode], html_<^.TagMod) => VdomNode,
       userPreferences: UserPreferences,
       terminalPageTab: TerminalPageTabLoc,
-      codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])]
+      codeShares: Seq[ApiFlightWithSplits] => Seq[(ApiFlightWithSplits, Seq[String])],
+      enableViaFlightSplits: Boolean = false,
+      viaMinApiCoveragePercent: Option[Int] = None
   ) extends UseValueEq
 
   class Backend {
@@ -195,7 +197,9 @@ object FlightTableContent {
                           maybeManifestSummary = maybeManifestSummary,
                           paxFeedSourceOrder = props.paxFeedSourceOrder,
                           showHighLighted = showHightlighted,
-                          hidePaxDataSourceDescription = props.userPreferences.hidePaxDataSourceDescription
+                          hidePaxDataSourceDescription = props.userPreferences.hidePaxDataSourceDescription,
+                          enableViaFlightSplits = props.enableViaFlightSplits,
+                          viaMinApiCoveragePercent = props.viaMinApiCoveragePercent
                         )
 
                         FlightHighlighter.highlightedFlight(

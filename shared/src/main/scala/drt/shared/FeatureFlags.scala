@@ -7,7 +7,9 @@ case class FeatureFlags(
     displayWaitTimesToggle: Boolean,
     displayRedListInfo: Boolean,
     enableShiftPlanningChange: Boolean,
-    enableStaffingPageWarnings: Boolean
+    enableStaffingPageWarnings: Boolean,
+    enableViaFlightSplits: Boolean = false,
+    viaMinApiCoveragePercent: Option[Int] = None
 )
 
 object FeatureFlags {

@@ -20,16 +20,19 @@ object RunnableHistoricSplits extends RunnableGraphLike {
   private val log = LoggerFactory.getLogger(getClass)
 
   private def arrivalsToHistoricSplits(
-      maybeHistoricSplits: UniqueArrival => Future[Option[Splits]],
+      maybeHistoricSplits: ((UniqueArrival, Option[PortCode])) => Future[Option[Splits]],
       persistSplits: SplitsForArrivals => Future[Done]
-  )(implicit ec: ExecutionContext, mat: Materializer): Flow[Iterable[UniqueArrival], Done, NotUsed] =
-    Flow[Iterable[UniqueArrival]]
+  )(implicit
+      ec: ExecutionContext,
+      mat: Materializer
+  ): Flow[Iterable[(UniqueArrival, Option[PortCode])], Done, NotUsed] =
+    Flow[Iterable[(UniqueArrival, Option[PortCode])]]
       .mapAsync(1) { arrivalKeys =>
         log.info(s"Looking up historic splits for ${arrivalKeys.size} arrivals")
         val startTime = SDate.now().millisSinceEpoch
         Source(arrivalKeys.toList)
           .mapAsync(1) { arrivalKey =>
-            maybeHistoricSplits(arrivalKey).map(_.map(s => (arrivalKey, Set(s))))
+            maybeHistoricSplits(arrivalKey).map(_.map(s => (arrivalKey._1, Set(s))))
           }
           .collect {
             case Some(keyWithSplits) => keyWithSplits
@@ -45,12 +48,13 @@ object RunnableHistoricSplits extends RunnableGraphLike {
       }
 
   private def maybeHistoricSplits(
-      maybeManifest: UniqueArrival => Future[Option[ManifestLike]],
+      maybeManifest: ((UniqueArrival, Option[PortCode])) => Future[Option[ManifestLike]],
       splitsFromManifest: (ManifestLike, Terminal) => Splits
-  )(implicit ec: ExecutionContext): UniqueArrival => Future[Option[Splits]] =
-    uniqueArrival =>
-      maybeManifest(uniqueArrival)
+  )(implicit ec: ExecutionContext): ((UniqueArrival, Option[PortCode])) => Future[Option[Splits]] = {
+    case key @ (uniqueArrival, _) =>
+      maybeManifest(key)
         .map(_.map(m => splitsFromManifest(m, uniqueArrival.terminal)))
+  }
 
   def apply(
       portCode: PortCode,
@@ -61,15 +65,18 @@ object RunnableHistoricSplits extends RunnableGraphLike {
           PortCode,
           VoyageNumber,
           SDateLike
-      ) => Future[(UniqueArrivalKey, Option[ManifestLike])]
+      ) => Future[(UniqueArrivalKey, Option[ManifestLike])],
+      enableViaFlightSplits: Boolean = false
   )(implicit ec: ExecutionContext, mat: Materializer): (ActorRef, UniqueKillSwitch) = {
     implicit val timeout: Timeout = new Timeout(60.seconds)
 
-    val getManifest: UniqueArrival => Future[Option[ManifestLike]] = uniqueArrival => {
-      val origin: PortCode = uniqueArrival.origin
-      val voyageNumber: VoyageNumber = VoyageNumber(uniqueArrival.number)
-      val scheduled = SDate(uniqueArrival.scheduled)
-      maybeBestAvailableManifest(portCode, origin, voyageNumber, scheduled).map(_._2)
+    val getManifest: ((UniqueArrival, Option[PortCode])) => Future[Option[ManifestLike]] = {
+      case (uniqueArrival, previousPort) =>
+        val departurePort = if (enableViaFlightSplits) previousPort.getOrElse(uniqueArrival.origin)
+        else uniqueArrival.origin
+        val voyageNumber = VoyageNumber(uniqueArrival.number)
+        val scheduled = SDate(uniqueArrival.scheduled)
+        maybeBestAvailableManifest(portCode, departurePort, voyageNumber, scheduled).map(_._2)
     }
     val maybeHistoricSplits = RunnableHistoricSplits.maybeHistoricSplits(getManifest, splitsFromManifest)
     val persistSplits: SplitsForArrivals => Future[Done] =
