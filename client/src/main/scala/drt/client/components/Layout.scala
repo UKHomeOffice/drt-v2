@@ -69,9 +69,14 @@ object Layout {
               case "A" => ("Your feedback improves DRT for everyone", 4, 3, 4)
               case _   => ("Help us improve the DRT experience", 4, 3, 4)
             }
+            val pageContainer = props.currentLoc.page match {
+              case _: TerminalPageTabLoc => <.div()
+              case _                     => <.main(MainContent.target)
+            }
             ThemeProvider(DrtReactTheme)(
               <.div(
                 ^.id := "root-content",
+                MainContent.skipLink,
                 <.div(
                   ^.className := "main-content",
                   if (showFeedbackBanner) {
@@ -149,7 +154,7 @@ object Layout {
                   ),
                   <.div(
                     Navbar(Navbar.Props(props.ctl, props.currentLoc.page, user, airportConfig)),
-                    <.div(
+                    pageContainer(
                       ^.className := "main-container",
                       <.div(
                         ^.className := "sub-nav-bar",

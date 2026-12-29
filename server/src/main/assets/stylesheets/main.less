@@ -95,6 +95,26 @@ html, body {
   flex: 1;
 }
 
+.govuk-skip-link {
+  display: block;
+  padding: 10px 15px;
+  color: #0b0c0c;
+  font-size: 16px;
+  text-decoration: underline;
+}
+
+.govuk-skip-link:not(:focus):not(:active) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.govuk-skip-link:focus {
+  color: #0b0c0c;
+  background-color: #ffdd00;
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+
 label {
   font-weight: normal;
 }
