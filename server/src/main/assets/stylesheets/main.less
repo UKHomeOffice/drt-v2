@@ -1289,9 +1289,11 @@ rect.bordered {
   border-width: 5px;
 }
 
-/* GOV.UK target sizes in this toolbar: 19px desktop, 16px on smaller screens. */
+/* GOV.UK toolbar text: 19px desktop, 16px on smaller screens. */
 .view-controls-selector .govuk-fieldset__legend,
-.view-controls-selector .govuk-radios__label {
+.view-controls-selector .govuk-radios__label,
+.planning-time-period-controls .govuk-fieldset__legend,
+.planning-time-period-controls .govuk-radios__label {
   font-size: 19px !important;
   line-height: 1.3157894737;
 }
@@ -1302,7 +1304,9 @@ rect.bordered {
 
 @media (max-width: 640px) {
   .view-controls-selector .govuk-fieldset__legend,
-  .view-controls-selector .govuk-radios__label {
+  .view-controls-selector .govuk-radios__label,
+  .planning-time-period-controls .govuk-fieldset__legend,
+  .planning-time-period-controls .govuk-radios__label {
     font-size: 16px !important;
     line-height: 1.25;
   }
@@ -1755,6 +1759,36 @@ p {
   display: flex;
   gap: 15px;
   align-items: center;
+}
+
+.planning-time-period-controls {
+  .govuk-form-group {
+    margin-bottom: 0;
+  }
+
+  .govuk-fieldset {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0;
+  }
+
+  .govuk-fieldset__legend {
+    float: left;
+    width: auto;
+    margin: 0;
+    padding-right: 10px;
+    border-bottom: 0;
+  }
+
+  .govuk-radios--inline {
+    display: flex;
+    align-items: center;
+  }
+
+  .govuk-radios--small .govuk-radios__label {
+    max-width: none;
+    white-space: nowrap;
+  }
 }
 
 .staffing-container-empty {
