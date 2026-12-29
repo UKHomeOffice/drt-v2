@@ -156,7 +156,8 @@ object TerminalComponent {
                     featureFlags.enableShiftPlanningChange
                   )
                 ),
-                <.div(
+                <.main(
+                  MainContent.target,
                   ^.className := "tab-content", {
                     contentRCP { mp =>
                       val (mt, ps, ai, slas, manSums, arrSources, simRes, fhl) = mp()
@@ -429,6 +430,7 @@ object TerminalComponent {
 
                         case Shifts if loggedInUser.roles.contains(StaffEdit) && shifts.isEmpty =>
                           <.div(
+                            MuiTypography(variant = "h2")("Staffing"),
                             ^.className := "staffing-container-empty",
                             "No staff shifts are currently available. Please visit the ",
                             <.strong("Staffing"),
@@ -441,7 +443,7 @@ object TerminalComponent {
                 )
               )
             }
-          }.getOrElse(LoadingOverlay())
+          }.getOrElse(<.main(MainContent.target, LoadingOverlay()))
         )
       )
     }

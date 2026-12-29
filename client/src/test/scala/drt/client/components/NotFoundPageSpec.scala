@@ -12,11 +12,8 @@ object NotFoundPageSpec extends TestSuite {
       try {
         NotFoundPage().renderIntoDOM(container)
 
-        val main = container.querySelector("main#main-content")
-        assert(main != null)
-        assert(main.getAttribute("role") == "main")
-        assert(main.classList.contains("govuk-main-wrapper"))
-        assert(main.classList.contains("govuk-main-wrapper--l"))
+        val content = container.querySelector(".govuk-main-wrapper.govuk-main-wrapper--l")
+        assert(content != null)
 
         val heading = container.querySelector("h1.govuk-heading-l")
         assert(heading != null)

@@ -10,10 +10,8 @@ object NotFoundPage {
     .render { _ =>
       <.div(
         ^.className := "govuk-width-container",
-        <.main(
+        <.div(
           ^.className := "govuk-main-wrapper govuk-main-wrapper--l",
-          ^.id := "main-content",
-          ^.role := "main",
           <.div(
             ^.className := "govuk-grid-row",
             <.div(
